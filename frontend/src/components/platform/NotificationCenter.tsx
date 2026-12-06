@@ -32,10 +32,12 @@ export default function NotificationCenter({
   const [expanded, setExpanded] = useState(false);
   const rows = (data?.items || []).filter(
     (item: { type: string; is_read?: boolean }) =>
-      actionableTypes.has(item.type) && !item.is_read,
+      actionableTypes.has(item.type),
   );
   const visibleRows = expanded ? rows : rows.slice(0, 3);
-  const unreadCount = rows.length;
+  const unreadCount = rows.filter(
+    (item: { is_read?: boolean }) => !item.is_read,
+  ).length;
 
   const styles: Record<string, { icon: typeof AlertTriangle; tone: string; label: string }> = {
     overdue: {

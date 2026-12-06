@@ -1,8 +1,10 @@
 import hashlib
+import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Header
 from fastapi.security import OAuth2PasswordBearer
+from fastapi.responses import JSONResponse
 
 from app.database import get_db
 from app.models.user import UserSession
@@ -17,6 +19,30 @@ from pydantic import BaseModel, Field
 class ResetPasswordBody(BaseModel):
     token: str = Field(min_length=20, max_length=200)
     new_password: str = Field(min_length=10, max_length=72)
+
+
+class DeviceLoginConfirmBody(BaseModel):
+    challenge_token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=1, max_length=72)
+
+
+class DeviceLoginCancelBody(BaseModel):
+    challenge_token: str = Field(min_length=20, max_length=200)
+
+
+def validate_device_id(device_id: str | None) -> str:
+    if not device_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A device identifier is required.",
+        )
+    try:
+        return str(uuid.UUID(device_id))
+    except (ValueError, AttributeError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid device identifier.",
+        )
 
 class UserSessionResponse(BaseModel):
     id: int
@@ -54,29 +80,33 @@ async def register(user_data: UserCreate, request: Request, db=Depends(get_db)):
 
 
 
-@auth_bp.post("/login", response_model=Token)
+@auth_bp.post("/login")
 async def login(
     user_data: UserLogin,
     request: Request,
     db=Depends(get_db),
+    device_id: str | None = Header(default=None, alias="X-Device-ID"),
 ):
-    """Sign in and register the login session."""
+    """Sign in, or request confirmation when another device is active."""
 
     limit_auth(db, request, user_data.email, "login")
+    device_id = validate_device_id(device_id)
     auth_service = AuthService(db)
 
     try:
-        return auth_service.authenticate_user(
+        result = auth_service.authenticate_user(
             username=user_data.email,
             password=user_data.password,
             remember_me=user_data.remember_me,
-            ip_address=(
-                request.client.host
-                if request.client
-                else None
-            ),
+            ip_address=request.client.host if request.client else None,
             user_agent=request.headers.get("user-agent"),
+            device_id=device_id,
         )
+
+        if isinstance(result, dict) and result.get("requires_device_confirmation"):
+            return JSONResponse(status_code=409, content=result)
+
+        return result
 
     except ValueError as e:
         raise HTTPException(
@@ -85,6 +115,58 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+
+@auth_bp.post("/login/device/confirm", response_model=Token)
+async def confirm_device_login(
+    data: DeviceLoginConfirmBody,
+    request: Request,
+    db=Depends(get_db),
+    device_id: str | None = Header(default=None, alias="X-Device-ID"),
+):
+    """Confirm signing in here and revoke the previous device session."""
+
+    device_id = validate_device_id(device_id)
+    limit_auth(db, request, data.challenge_token, "device_login_confirm")
+    auth_service = AuthService(db)
+
+    try:
+        return auth_service.confirm_device_login(
+            challenge_token=data.challenge_token,
+            password=data.password,
+            device_id=device_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(e),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+@auth_bp.post("/login/device/cancel")
+async def cancel_device_login(
+    data: DeviceLoginCancelBody,
+    request: Request,
+    db=Depends(get_db),
+    device_id: str | None = Header(default=None, alias="X-Device-ID"),
+):
+    """Cancel the pending sign-in without affecting the active device."""
+
+    device_id = validate_device_id(device_id)
+    limit_auth(db, request, data.challenge_token, "device_login_cancel")
+    auth_service = AuthService(db)
+
+    try:
+        auth_service.cancel_device_login(
+            challenge_token=data.challenge_token,
+            device_id=device_id,
+        )
+        return {"message": "Sign-in request cancelled."}
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
 
 
 @auth_bp.get("/recovery-options")

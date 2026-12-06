@@ -1,4 +1,6 @@
 import QuietSection from "../components/platform/QuietSection";
+import Pagination from "../components/platform/Pagination";
+import type { PageSize } from "../components/platform/Pagination";
 import RecordLifecycleActions from "../components/platform/RecordLifecycleActions";
 import AddButton from "../components/platform/AddButton";
 import {
@@ -28,6 +30,8 @@ import {
   Modal,
 } from "../components/platform/UI";
 import Attachments from "../components/platform/Attachments";
+import PropertyModel from "../components/platform/PropertyModel";
+import SaudiLocationPicker from "../components/platform/SaudiLocationPicker";
 import { usePermissions } from "../contexts/PermissionsContext";
 const link = "text-sm font-bold text-[var(--brand-link)] underline underline-offset-4";
 const statuses: Record<string, string> = {
@@ -55,6 +59,11 @@ const statuses: Record<string, string> = {
   get maintenance() {
     return tr("Under maintenance");
   },
+};
+const unitCardColors: Record<string, { color: string; border: string; background: string }> = {
+  available: { color: "#16803c", border: "rgba(22,128,60,.30)", background: "rgba(22,128,60,.075)" },
+  occupied: { color: "#b42318", border: "rgba(180,35,24,.30)", background: "rgba(180,35,24,.075)" },
+  maintenance: { color: "#87552b", border: "rgba(135,85,43,.34)", background: "rgba(135,85,43,.09)" },
 };
 function ContractList({ rows }: { rows: any[] }) {
   useUiLanguage();
@@ -132,10 +141,19 @@ export default function EntityDetails({
   const [showArchivedUnits, setShowArchivedUnits] = useState(false);
   const [propertyUnits, setPropertyUnits] = useState<any[]>([]);
   const [propertyUnitsTotal, setPropertyUnitsTotal] = useState(0);
+  const [propertyUnitCounts, setPropertyUnitCounts] = useState({ total: 0, occupied: 0, available: 0, maintenance: 0 });
+  const [propertyUnitStatus, setPropertyUnitStatus] = useState<"all" | "occupied" | "available" | "maintenance">("all");
   const [propertyUnitsPage, setPropertyUnitsPage] = useState(1);
+  const [propertyUnitsPageSize, setPropertyUnitsPageSize] = useState<PageSize>(50);
   const [propertyUnitsLoading, setPropertyUnitsLoading] = useState(false);
   const [propertyUnitsError, setPropertyUnitsError] = useState("");
   const [propertyUnitsRefresh, setPropertyUnitsRefresh] = useState(0);
+  const [bulkUnitsOpen, setBulkUnitsOpen] = useState(false);
+  const [bulkUnitsBusy, setBulkUnitsBusy] = useState(false);
+  const [bulkUnitsError, setBulkUnitsError] = useState("");
+  const [bulkFloors, setBulkFloors] = useState(9);
+  const [unitsPerFloor, setUnitsPerFloor] = useState(8);
+  const [startingFloor, setStartingFloor] = useState(1);
 
 
   const [activePropertySection, setActivePropertySection] =
@@ -173,15 +191,17 @@ export default function EntityDetails({
 
     realEstateService
       .getUnitsPage({
-        skip: (propertyUnitsPage - 1) * 50,
-        limit: 50,
+        skip: (propertyUnitsPage - 1) * propertyUnitsPageSize,
+        limit: propertyUnitsPageSize,
         property_id: Number(id),
         archived_only: showArchivedUnits,
+        status: showArchivedUnits || propertyUnitStatus === "all" ? undefined : propertyUnitStatus,
       })
       .then((result) => {
         if (!active) return;
         setPropertyUnits(result.items);
         setPropertyUnitsTotal(result.total);
+        setPropertyUnitCounts(result.counts);
       })
       .catch((e) => {
         if (!active) return;
@@ -203,19 +223,49 @@ export default function EntityDetails({
     id,
     activePropertySection,
     propertyUnitsPage,
+    propertyUnitsPageSize,
     showArchivedUnits,
     propertyUnitsRefresh,
+    propertyUnitStatus,
   ]);
 
 
   useEffect(() => {
-    setActivePropertySection("property-overview");
+    const section = new URLSearchParams(location.search).get("section");
+    setActivePropertySection(kind === "property" && section === "units" ? "property-units" : kind === "property" && section === "model" ? "property-model" : "property-overview");
     setActiveContractTab("installments");
     setMessage("");
     setFailure("");
     setOpen(false);
     setEditing(false);
-  }, [kind, id]);
+  }, [kind, id, location.search]);
+
+  async function createUnitsByFloor() {
+    const total = bulkFloors * unitsPerFloor;
+    if (total < 1 || total > 2000) {
+      setBulkUnitsError(tr("Choose a total of 1 to 2,000 units."));
+      return;
+    }
+    setBulkUnitsBusy(true);
+    setBulkUnitsError("");
+    try {
+      const units = Array.from({ length: bulkFloors * unitsPerFloor }, (_, index) => {
+        const floor = startingFloor + Math.floor(index / unitsPerFloor);
+        const numberOnFloor = (index % unitsPerFloor) + 1;
+        return { number: `${String(floor).padStart(2, "0")}-${String(numberOnFloor).padStart(3, "0")}`, floor: String(floor), status: "available" as const };
+      });
+      await realEstateService.createUnitsBulk(Number(id), units);
+      setBulkUnitsOpen(false);
+      setPropertyUnitsPage(1);
+      setPropertyUnitsRefresh((value) => value + 1);
+      refresh();
+      setMessage(tr("Units added successfully."));
+    } catch (e) {
+      setBulkUnitsError(errorText(e));
+    } finally {
+      setBulkUnitsBusy(false);
+    }
+  }
   useEffect(() => {
     if (!d) return;
     if (kind === "contract") {
@@ -243,6 +293,11 @@ export default function EntityDetails({
         description: d.description || "",
         address: d.address || "",
         city: d.city || "",
+        area: d.area || "",
+        district: d.district || "",
+        region_id: d.region_id || null,
+        city_id: d.city_id || null,
+        district_id: d.district_id || null,
         total_units: d.total_units,
       });
   }, [d, kind]);
@@ -479,7 +534,7 @@ export default function EntityDetails({
         }
         description={
           kind === "property"
-            ? [d.city, d.address].filter(Boolean).join(" · ") ||
+            ? [d.area, d.city, d.district, d.address].filter(Boolean).join(" · ") ||
               tr("Location not specified")
             : kind === "unit"
               ? d.property_name
@@ -539,6 +594,9 @@ export default function EntityDetails({
             <button type="button" className={`btn ${activePropertySection === "property-units" ? "btn-primary" : ""}`} aria-pressed={activePropertySection === "property-units"} onClick={() => setActivePropertySection("property-units")}>
               {tr("Units")}
             </button>
+            <button type="button" className={`btn ${activePropertySection === "property-model" ? "btn-primary" : ""}`} aria-pressed={activePropertySection === "property-model"} onClick={() => setActivePropertySection("property-model")}>
+              {tr("Visual model")}
+            </button>
             {can("tenants") && (
               <button type="button" className={`btn ${activePropertySection === "property-tenants" ? "btn-primary" : ""}`} aria-pressed={activePropertySection === "property-tenants"} onClick={() => setActivePropertySection("property-tenants")}>
                 {tr("Tenants")}
@@ -591,7 +649,6 @@ export default function EntityDetails({
                 {[
                   ["name", tr("Property name")],
                   ["address", tr("Address")],
-                  ["city", tr("City")],
                   ["description", tr("Description")],
                   ["total_units", tr("Total number of units")],
                 ].map(([key, label]) => (
@@ -615,6 +672,7 @@ export default function EntityDetails({
                     />
                   </label>
                 ))}
+                <SaudiLocationPicker value={propertyForm} onChange={(location) => setPropertyForm((current: typeof propertyForm) => ({ ...current, ...location }))} />
                 <button className="btn btn-primary self-end" disabled={busy}>
                   <Save size={16} />
                   {tr("Save")}{" "}
@@ -673,6 +731,8 @@ export default function EntityDetails({
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-black">{tr("Units")}</h2>
               {!d.archived_at && can("properties", "create") && (
+                <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn" onClick={() => { setBulkUnitsError(""); setBulkUnitsOpen(true); }}>{tr("Add units by floor")}</button>
                 <AddButton
                   onClick={() => {
                     setUnit({
@@ -687,13 +747,38 @@ export default function EntityDetails({
                 >
                   {tr("Add unit")}{" "}
                 </AddButton>
+                </div>
               )}
             </div>
+            {location.search.includes("setup=units") && !showArchivedUnits && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--brand-soft)] p-4">
+                <div><strong>{tr("Step 1: register this building’s units")}</strong><p className="mt-1 text-sm muted">{tr("Add units by floor, then create the first lease.")}</p></div>
+                {propertyUnitsTotal > 0 && <Link className="btn btn-primary" to={`/contracts?action=create&property_id=${id}`}>{tr("Next: create a lease")}</Link>}
+              </div>
+            )}
+            {!showArchivedUnits && (
+              <div className="mb-3 space-y-2">
+                <p className="text-xs muted">{tr("Filter units by status")}</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Filter units by status")}>
+                  {([
+                    ["all", "All", propertyUnitCounts.total, "#64748b"],
+                    ["occupied", "Occupied units", propertyUnitCounts.occupied, unitCardColors.occupied.color],
+                    ["available", "Vacant units", propertyUnitCounts.available, unitCardColors.available.color],
+                    ["maintenance", "Maintenance", propertyUnitCounts.maintenance, unitCardColors.maintenance.color],
+                  ] as const).map(([value, label, count, color]) => (
+                    <button key={value} type="button" className="min-h-10 rounded-xl border px-3 py-2 text-sm font-bold transition" aria-pressed={propertyUnitStatus === value} onClick={() => { setPropertyUnitStatus(value); setPropertyUnitsPage(1); }} style={{ color, borderColor: `${color}55`, backgroundColor: propertyUnitStatus === value ? `${color}18` : "transparent" }}>
+                      {tr(label)} <span className="ms-1 tabular-nums">{count.toLocaleString()}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <button
               className="mb-2 inline-flex min-h-11 items-center text-xs font-bold muted"
               aria-pressed={showArchivedUnits}
               onClick={() => {
                 setShowArchivedUnits(!showArchivedUnits);
+                setPropertyUnitStatus("all");
                 setPropertyUnitsPage(1);
               }}
             >
@@ -722,10 +807,11 @@ export default function EntityDetails({
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {propertyUnits.map((u: any) => (
                     <Link
-                      className="panel space-y-2 p-4 hover:border-[var(--brand-primary)]"
+                      className="panel space-y-2 border p-4 transition hover:border-[var(--brand-primary)]"
                       key={u.id}
                       to={`/units/${u.id}`}
                       state={{ from: location.pathname + location.search }}
+                      style={!showArchivedUnits ? { color: unitCardColors[u.status]?.color, borderColor: unitCardColors[u.status]?.border, backgroundColor: unitCardColors[u.status]?.background } : undefined}
                     >
                       <Building2 size={21} />
                       <h3 className="font-bold">
@@ -740,47 +826,17 @@ export default function EntityDetails({
                   ))}
                 </div>
 
-                {(() => {
-                  const totalPages = Math.max(
-                    1,
-                    Math.ceil(propertyUnitsTotal / 50),
-                  );
-                  return (
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--wameed-border)] pt-4">
-                      <p className="text-sm muted tabular-nums">
-                        {tr("Page {page} of {pages}")
-                          .replace("{page}", String(propertyUnitsPage))
-                          .replace("{pages}", String(totalPages))}
-                        <span className="mx-2">·</span>
-                        {propertyUnitsTotal.toLocaleString()}
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={propertyUnitsPage <= 1}
-                          onClick={() =>
-                            setPropertyUnitsPage((page) => Math.max(1, page - 1))
-                          }
-                        >
-                          {tr("Previous")}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={propertyUnitsPage >= totalPages}
-                          onClick={() =>
-                            setPropertyUnitsPage((page) =>
-                              Math.min(totalPages, page + 1),
-                            )
-                          }
-                        >
-                          {tr("Next")}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })()}
+                <Pagination
+                  page={propertyUnitsPage}
+                  pageSize={propertyUnitsPageSize}
+                  total={propertyUnitsTotal}
+                  loading={propertyUnitsLoading}
+                  onPageChange={setPropertyUnitsPage}
+                  onPageSizeChange={(size) => {
+                    setPropertyUnitsPageSize(size);
+                    setPropertyUnitsPage(1);
+                  }}
+                />
               </>
             ) : (
               <Empty>
@@ -792,6 +848,9 @@ export default function EntityDetails({
               </Empty>
             )}
           </section>
+          )}
+          {activePropertySection === "property-model" && (
+            <PropertyModel propertyId={Number(id)} propertyType={d.property_type || "apartment"} />
           )}
           {d.finance && activePropertySection === "property-finance" && (
             <details open id="property-finance" className="panel property-secondary p-5">
@@ -963,7 +1022,7 @@ export default function EntityDetails({
           <QuietSection title={tr("Unit expenses")}>
             {d.expenses.map((e: any) => (
               <p key={e.id} className="border-b py-3 text-sm">
-                {e.category} · {day(e.spent_at)} · {money(e.amount)}
+                {tr(e.category)} · {day(e.spent_at)} · {money(e.amount)}
               </p>
             ))}
             {!d.expenses.length && (
@@ -1344,6 +1403,21 @@ export default function EntityDetails({
             </section>
           )}
         </div>
+      )}
+      {bulkUnitsOpen && (
+        <Modal title={tr("Add units by floor")} onClose={() => !bulkUnitsBusy && setBulkUnitsOpen(false)}>
+          <div className="space-y-4">
+            <p className="text-sm leading-6 muted">{tr("Choose floors and units per floor. Wameed previews numbers like 01-001, 01-002 before saving.")}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[["floors", tr("Number of floors"), bulkFloors, setBulkFloors], ["per_floor", tr("Units per floor"), unitsPerFloor, setUnitsPerFloor], ["start_floor", tr("Starting floor"), startingFloor, setStartingFloor]].map(([key, label, value, setter]: any) => (
+                <label className="text-sm" key={key}>{label}<input className="field" type="number" min={1} max={2000} step={1} value={value} onChange={(e) => setter(Math.max(1, Math.floor(Number(e.target.value) || 1)))} /></label>
+              ))}
+            </div>
+            <div className="rounded-xl border p-3 text-sm"><strong>{(bulkFloors * unitsPerFloor).toLocaleString()}</strong> {tr("units will be created")}<p className="mt-1 muted">{String(startingFloor).padStart(2, "0")}-001 … {String(startingFloor + bulkFloors - 1).padStart(2, "0")}-{String(unitsPerFloor).padStart(3, "0")}</p>{bulkFloors * unitsPerFloor > 2000 && <p className="mt-1 text-red-700">{tr("Choose a total of 1 to 2,000 units.")}</p>}</div>
+            <Notice message={bulkUnitsError} error />
+            <div className="flex justify-end gap-2"><button className="btn" type="button" disabled={bulkUnitsBusy} onClick={() => setBulkUnitsOpen(false)}>{tr("Cancel")}</button><button className="btn btn-primary" type="button" disabled={bulkUnitsBusy || bulkFloors * unitsPerFloor > 2000} onClick={() => void createUnitsByFloor()}>{bulkUnitsBusy ? tr("Saving…") : tr("Create units")}</button></div>
+          </div>
+        </Modal>
       )}
       {open && (
         <Modal

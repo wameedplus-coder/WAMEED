@@ -1,0 +1,1772 @@
+{
+  "schema_version": 1,
+  "region_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "source": {
+    "name_ar": "قائمة مدن المؤشر الإيجاري – الهيئة العامة للعقار",
+    "endpoint": "https://rentalrei.rega.gov.sa/RegaIndicatorsAPIs/api/IndicatorEjar/GetCitisByRegionId?regionId={region_id}",
+    "retrieved_at_utc": "2026-12-05T19:19:23.376494+00:00",
+    "selection_rule": "cityType == مدينة AND exact (region_id, city_id) match in the existing municipal dataset",
+    "coverage_note_ar": "هذه قائمة المدن المصنفة في مرجع المؤشر الإيجاري والمتطابقة بمعرّفاتها مع بيانات المشروع؛ ليست حصرًا لجميع مدن المملكة، وغياب الموقع عنها لا يثبت أنه قرية."
+  },
+  "cities": [
+    {
+      "city_id": 10105,
+      "region_id": 1,
+      "name_ar": "المجمعة - تمير",
+      "name_en": "Al Majmaah - Tameer",
+      "city_type": "مدينة",
+      "official_name_ar": "تمير",
+      "official_name_en": "Tameer"
+    },
+    {
+      "city_id": 11858,
+      "region_id": 1,
+      "name_ar": "البديع",
+      "name_en": "Al-Badey",
+      "city_type": "مدينة",
+      "official_name_ar": "البديع",
+      "official_name_en": "Al-Badey"
+    },
+    {
+      "city_id": 17735,
+      "region_id": 1,
+      "name_ar": "حوطه سدير",
+      "name_en": "Hautat Sudair",
+      "city_type": "مدينة",
+      "official_name_ar": "حوطه سدير",
+      "official_name_en": "Hautat Sudair"
+    },
+    {
+      "city_id": 17743,
+      "region_id": 1,
+      "name_ar": "السليل",
+      "name_en": "Alsalil",
+      "city_type": "مدينة",
+      "official_name_ar": "السليل",
+      "official_name_en": "Alsalil"
+    },
+    {
+      "city_id": 18074,
+      "region_id": 1,
+      "name_ar": "رماح",
+      "name_en": "Ramah",
+      "city_type": "مدينة",
+      "official_name_ar": "رماح",
+      "official_name_en": "Ramah"
+    },
+    {
+      "city_id": 18088,
+      "region_id": 1,
+      "name_ar": "القصب",
+      "name_en": "Al-Qassab",
+      "city_type": "مدينة",
+      "official_name_ar": "القصب",
+      "official_name_en": "Al-Qassab"
+    },
+    {
+      "city_id": 19352,
+      "region_id": 1,
+      "name_ar": "المجمعة",
+      "name_en": "Al-Majma'ah",
+      "city_type": "مدينة",
+      "official_name_ar": "المجمعه",
+      "official_name_en": "Al-Majma'ah"
+    },
+    {
+      "city_id": 19960,
+      "region_id": 1,
+      "name_ar": "الحصاة",
+      "name_en": "Al Hesah",
+      "city_type": "مدينة",
+      "official_name_ar": "الحصاة",
+      "official_name_en": "Al Hesah"
+    },
+    {
+      "city_id": 20066,
+      "region_id": 1,
+      "name_ar": "شقراء",
+      "name_en": "Shaqra",
+      "city_type": "مدينة",
+      "official_name_ar": "شقراء",
+      "official_name_en": "Shaqra"
+    },
+    {
+      "city_id": 20075,
+      "region_id": 1,
+      "name_ar": "السر",
+      "name_en": "As Sirr",
+      "city_type": "مدينة",
+      "official_name_ar": "السر",
+      "official_name_en": "As Sirr"
+    },
+    {
+      "city_id": 20106,
+      "region_id": 1,
+      "name_ar": "ساجر",
+      "name_en": "Sajer",
+      "city_type": "مدينة",
+      "official_name_ar": "ساجر",
+      "official_name_en": "Sajer"
+    },
+    {
+      "city_id": 20156,
+      "region_id": 1,
+      "name_ar": "نفى",
+      "name_en": "Nafa",
+      "city_type": "مدينة",
+      "official_name_ar": "نفى",
+      "official_name_en": "Nafa"
+    },
+    {
+      "city_id": 20210,
+      "region_id": 1,
+      "name_ar": "الدوادمي",
+      "name_en": "Dawadmi",
+      "city_type": "مدينة",
+      "official_name_ar": "الدوادمى",
+      "official_name_en": "Dawadmi"
+    },
+    {
+      "city_id": 20264,
+      "region_id": 1,
+      "name_ar": "مرات",
+      "name_en": "Marrat",
+      "city_type": "مدينة",
+      "official_name_ar": "مرات",
+      "official_name_en": "Marrat"
+    },
+    {
+      "city_id": 20276,
+      "region_id": 1,
+      "name_ar": "لبخة",
+      "name_en": "Labakhah",
+      "city_type": "مدينة",
+      "official_name_ar": "لبخه",
+      "official_name_en": "Labakhah"
+    },
+    {
+      "city_id": 20279,
+      "region_id": 1,
+      "name_ar": "حويتة",
+      "name_en": "Hawayatah",
+      "city_type": "مدينة",
+      "official_name_ar": "حويته",
+      "official_name_en": "Hawayatah"
+    },
+    {
+      "city_id": 20280,
+      "region_id": 1,
+      "name_ar": "ثادق",
+      "name_en": "Thadiq",
+      "city_type": "مدينة",
+      "official_name_ar": "ثادق",
+      "official_name_en": "Thadiq"
+    },
+    {
+      "city_id": 20297,
+      "region_id": 1,
+      "name_ar": "حريملاء",
+      "name_en": "Harimla'",
+      "city_type": "مدينة",
+      "official_name_ar": "حريملاء",
+      "official_name_en": "Harimla'"
+    },
+    {
+      "city_id": 20308,
+      "region_id": 1,
+      "name_ar": "جلاجل",
+      "name_en": "Jalajil",
+      "city_type": "مدينة",
+      "official_name_ar": "جلاجل",
+      "official_name_en": "Jalajil"
+    },
+    {
+      "city_id": 20309,
+      "region_id": 1,
+      "name_ar": "روضه سدير",
+      "name_en": "Rawdat Sudair",
+      "city_type": "مدينة",
+      "official_name_ar": "روضه سدير",
+      "official_name_en": "Rawdat Sudair"
+    },
+    {
+      "city_id": 20320,
+      "region_id": 1,
+      "name_ar": "بدايع العضيان",
+      "name_en": "Badayie Aleidyan",
+      "city_type": "مدينة",
+      "official_name_ar": "بدايع العضيان",
+      "official_name_en": "Badayie Aleidyan"
+    },
+    {
+      "city_id": 20451,
+      "region_id": 1,
+      "name_ar": "عفيف",
+      "name_en": "Eafif",
+      "city_type": "مدينة",
+      "official_name_ar": "عفيف",
+      "official_name_en": "Eafif"
+    },
+    {
+      "city_id": 20496,
+      "region_id": 1,
+      "name_ar": "عروى",
+      "name_en": "Orwa",
+      "city_type": "مدينة",
+      "official_name_ar": "عروى",
+      "official_name_en": "Orwa"
+    },
+    {
+      "city_id": 20505,
+      "region_id": 1,
+      "name_ar": "القويعية - الرويضة",
+      "name_en": "Al Quwayiyah - Al Ruwaydah",
+      "city_type": "مدينة",
+      "official_name_ar": "الرويضه",
+      "official_name_en": "Al Ruwaydah"
+    },
+    {
+      "city_id": 20620,
+      "region_id": 1,
+      "name_ar": "الخاصرة",
+      "name_en": "Al Khasrah",
+      "city_type": "مدينة",
+      "official_name_ar": "الخاصره",
+      "official_name_en": "Al Khasrah"
+    },
+    {
+      "city_id": 20633,
+      "region_id": 1,
+      "name_ar": "حلبان",
+      "name_en": "Halpan",
+      "city_type": "مدينة",
+      "official_name_ar": "حلبان",
+      "official_name_en": "Halpan"
+    },
+    {
+      "city_id": 20659,
+      "region_id": 1,
+      "name_ar": "الدوادمي - البجادية",
+      "name_en": "Ad Duwadimi - Al Bijadyah",
+      "city_type": "مدينة",
+      "official_name_ar": "البجاديه",
+      "official_name_en": "Al Bijadyah"
+    },
+    {
+      "city_id": 20743,
+      "region_id": 1,
+      "name_ar": "وادي الدواسر",
+      "name_en": "Wadi Ad-Dawasir",
+      "city_type": "مدينة",
+      "official_name_ar": "وادي الدواسر",
+      "official_name_en": "Wadi Ad-Dawasir"
+    },
+    {
+      "city_id": 20806,
+      "region_id": 1,
+      "name_ar": "القويعية",
+      "name_en": "Al-Quway'iyah",
+      "city_type": "مدينة",
+      "official_name_ar": "القويعيه",
+      "official_name_en": "Al-Quway'iyah"
+    },
+    {
+      "city_id": 20883,
+      "region_id": 1,
+      "name_ar": "الرين",
+      "name_en": "Al Reen",
+      "city_type": "مدينة",
+      "official_name_ar": "الرين",
+      "official_name_en": "Al Reen"
+    },
+    {
+      "city_id": 21072,
+      "region_id": 1,
+      "name_ar": "الجلة",
+      "name_en": "Aljuluh",
+      "city_type": "مدينة",
+      "official_name_ar": "الجله",
+      "official_name_en": "Aljuluh"
+    },
+    {
+      "city_id": 21116,
+      "region_id": 1,
+      "name_ar": "الحريق - الحريق",
+      "name_en": "Al Hariq - Alhariq",
+      "city_type": "مدينة",
+      "official_name_ar": "الحريق",
+      "official_name_en": "Alhariq"
+    },
+    {
+      "city_id": 21135,
+      "region_id": 1,
+      "name_ar": "الهدار",
+      "name_en": "Al-Haddar",
+      "city_type": "مدينة",
+      "official_name_ar": "الهدار",
+      "official_name_en": "Al-Haddar"
+    },
+    {
+      "city_id": 21143,
+      "region_id": 1,
+      "name_ar": "الأحمر",
+      "name_en": "Al-Ahmar",
+      "city_type": "مدينة",
+      "official_name_ar": "الاحمر",
+      "official_name_en": "Al-Ahmar"
+    },
+    {
+      "city_id": 21151,
+      "region_id": 1,
+      "name_ar": "المزاحمية",
+      "name_en": "Almuzahimih",
+      "city_type": "مدينة",
+      "official_name_ar": "المزاحميه",
+      "official_name_en": "Almuzahimih"
+    },
+    {
+      "city_id": 21182,
+      "region_id": 1,
+      "name_ar": "ضرما",
+      "name_en": "Darma",
+      "city_type": "مدينة",
+      "official_name_ar": "ضرما",
+      "official_name_en": "Darma"
+    },
+    {
+      "city_id": 21194,
+      "region_id": 1,
+      "name_ar": "الجبيلة",
+      "name_en": "Al Jubaylah",
+      "city_type": "مدينة",
+      "official_name_ar": "الجبيله",
+      "official_name_en": "Al Jubaylah"
+    },
+    {
+      "city_id": 21200,
+      "region_id": 1,
+      "name_ar": "الدرعية",
+      "name_en": "Diriyah",
+      "city_type": "مدينة",
+      "official_name_ar": "الدرعيه",
+      "official_name_en": "Diriyah"
+    },
+    {
+      "city_id": 21207,
+      "region_id": 1,
+      "name_ar": "الخرج",
+      "name_en": "Al Kharj",
+      "city_type": "مدينة",
+      "official_name_ar": "الخرج",
+      "official_name_en": "Al Kharj"
+    },
+    {
+      "city_id": 21232,
+      "region_id": 1,
+      "name_ar": "الدلم",
+      "name_en": "Al Delim",
+      "city_type": "مدينة",
+      "official_name_ar": "الدلم",
+      "official_name_en": "Al Delim"
+    },
+    {
+      "city_id": 21248,
+      "region_id": 1,
+      "name_ar": "الأفلاج",
+      "name_en": "Al Aflaj",
+      "city_type": "مدينة",
+      "official_name_ar": "الافلاج",
+      "official_name_en": "Al Aflaj"
+    },
+    {
+      "city_id": 21274,
+      "region_id": 1,
+      "name_ar": "حوطه بنى تميم",
+      "name_en": "Hotat Bani Tamim",
+      "city_type": "مدينة",
+      "official_name_ar": "حوطه بنى تميم",
+      "official_name_en": "Hotat Bani Tamim"
+    },
+    {
+      "city_id": 21282,
+      "region_id": 1,
+      "name_ar": "الرياض",
+      "name_en": "Riyadh",
+      "city_type": "مدينة",
+      "official_name_ar": "الرياض",
+      "official_name_en": "Riyadh"
+    },
+    {
+      "city_id": 21296,
+      "region_id": 1,
+      "name_ar": "الهياثم",
+      "name_en": "Al Hayathem",
+      "city_type": "مدينة",
+      "official_name_ar": "الهياثم",
+      "official_name_en": "Al Hayathem"
+    },
+    {
+      "city_id": 21298,
+      "region_id": 1,
+      "name_ar": "الغاط",
+      "name_en": "Alghat",
+      "city_type": "مدينة",
+      "official_name_ar": "الغاط",
+      "official_name_en": "Alghat"
+    },
+    {
+      "city_id": 21312,
+      "region_id": 1,
+      "name_ar": "أشيقر",
+      "name_en": "Ashqeer",
+      "city_type": "مدينة",
+      "official_name_ar": "اشيقر",
+      "official_name_en": "Ashqeer"
+    },
+    {
+      "city_id": 21315,
+      "region_id": 1,
+      "name_ar": "الحيانية",
+      "name_en": "Al Hyanyah",
+      "city_type": "مدينة",
+      "official_name_ar": "الحيانيه",
+      "official_name_en": "Al Hyanyah"
+    },
+    {
+      "city_id": 21323,
+      "region_id": 1,
+      "name_ar": "الأرطاوية",
+      "name_en": "Al Artawiyyah",
+      "city_type": "مدينة",
+      "official_name_ar": "الارطاويه",
+      "official_name_en": "Al Artawiyyah"
+    },
+    {
+      "city_id": 21348,
+      "region_id": 1,
+      "name_ar": "الزلفي",
+      "name_en": "Al-Zulfi",
+      "city_type": "مدينة",
+      "official_name_ar": "الزلفى",
+      "official_name_en": "Al-Zulfi"
+    },
+    {
+      "city_id": 4492,
+      "region_id": 2,
+      "name_ar": "أضم",
+      "name_en": "Adham",
+      "city_type": "مدينة",
+      "official_name_ar": "أضم",
+      "official_name_en": "Adham"
+    },
+    {
+      "city_id": 15423,
+      "region_id": 2,
+      "name_ar": "مكة المكرمة",
+      "name_en": "Makkah Al Mukarramah",
+      "city_type": "مدينة",
+      "official_name_ar": "مكه المكرمه",
+      "official_name_en": "Makah Almukaramuh"
+    },
+    {
+      "city_id": 15618,
+      "region_id": 2,
+      "name_ar": "الجموم - بحرة",
+      "name_en": "Al Jumum - Bahra",
+      "city_type": "مدينة",
+      "official_name_ar": "بحره",
+      "official_name_en": "Bahra"
+    },
+    {
+      "city_id": 16166,
+      "region_id": 2,
+      "name_ar": "الموية",
+      "name_en": "Al Muwayh",
+      "city_type": "مدينة",
+      "official_name_ar": "المويه",
+      "official_name_en": "Al Muwayh"
+    },
+    {
+      "city_id": 16265,
+      "region_id": 2,
+      "name_ar": "خليص",
+      "name_en": "Khalis",
+      "city_type": "مدينة",
+      "official_name_ar": "خليص",
+      "official_name_en": "Khalis"
+    },
+    {
+      "city_id": 16515,
+      "region_id": 2,
+      "name_ar": "الجموم",
+      "name_en": "Aljumum",
+      "city_type": "مدينة",
+      "official_name_ar": "الجموم",
+      "official_name_en": "Aljumum"
+    },
+    {
+      "city_id": 16594,
+      "region_id": 2,
+      "name_ar": "رابغ",
+      "name_en": "Rabigh",
+      "city_type": "مدينة",
+      "official_name_ar": "رابغ",
+      "official_name_en": "Rabigh"
+    },
+    {
+      "city_id": 16655,
+      "region_id": 2,
+      "name_ar": "القنفذة",
+      "name_en": "Alqunafdhuh",
+      "city_type": "مدينة",
+      "official_name_ar": "القنفذه",
+      "official_name_en": "Alqunafdhuh"
+    },
+    {
+      "city_id": 16791,
+      "region_id": 2,
+      "name_ar": "الليث",
+      "name_en": "Alliyth",
+      "city_type": "مدينة",
+      "official_name_ar": "الليث",
+      "official_name_en": "Alliyth"
+    },
+    {
+      "city_id": 16877,
+      "region_id": 2,
+      "name_ar": "القنفذة - القوز",
+      "name_en": "Al Qunfidhah - Alqawz",
+      "city_type": "مدينة",
+      "official_name_ar": "القوز",
+      "official_name_en": "Alqawz"
+    },
+    {
+      "city_id": 18394,
+      "region_id": 2,
+      "name_ar": "جدة",
+      "name_en": "Jeddah",
+      "city_type": "مدينة",
+      "official_name_ar": "جدة",
+      "official_name_en": "Jida"
+    },
+    {
+      "city_id": 18396,
+      "region_id": 2,
+      "name_ar": "ثول",
+      "name_en": "Thawl",
+      "city_type": "مدينة",
+      "official_name_ar": "ثول",
+      "official_name_en": "Thawl"
+    },
+    {
+      "city_id": 18485,
+      "region_id": 2,
+      "name_ar": "تربة",
+      "name_en": "Turayah",
+      "city_type": "مدينة",
+      "official_name_ar": "تربه",
+      "official_name_en": "Turayah"
+    },
+    {
+      "city_id": 18543,
+      "region_id": 2,
+      "name_ar": "العرضيات - نمرة",
+      "name_en": "Al Ardiyat - Namerah",
+      "city_type": "مدينة",
+      "official_name_ar": "نمره",
+      "official_name_en": "Namerah"
+    },
+    {
+      "city_id": 19403,
+      "region_id": 2,
+      "name_ar": "الطائف",
+      "name_en": "Alttayif",
+      "city_type": "مدينة",
+      "official_name_ar": "الطائف",
+      "official_name_en": "Alttayif"
+    },
+    {
+      "city_id": 19963,
+      "region_id": 2,
+      "name_ar": "الخرمة",
+      "name_en": "Al Khurmah - Al-Khurma",
+      "city_type": "مدينة",
+      "official_name_ar": "الخرمه",
+      "official_name_en": "Al-Khurma"
+    },
+    {
+      "city_id": 20038,
+      "region_id": 2,
+      "name_ar": "رنية",
+      "name_en": "Ranyah",
+      "city_type": "مدينة",
+      "official_name_ar": "رنيه",
+      "official_name_en": "Ranyah"
+    },
+    {
+      "city_id": 2017,
+      "region_id": 3,
+      "name_ar": "العلا",
+      "name_en": "Al-Ula",
+      "city_type": "مدينة",
+      "official_name_ar": "العلا",
+      "official_name_en": "Al-Ula"
+    },
+    {
+      "city_id": 14001,
+      "region_id": 3,
+      "name_ar": "المدينة المنورة",
+      "name_en": "Madinah",
+      "city_type": "مدينة",
+      "official_name_ar": "المدينه المنوره",
+      "official_name_en": "Madinah"
+    },
+    {
+      "city_id": 15902,
+      "region_id": 3,
+      "name_ar": "بدر",
+      "name_en": "Badr",
+      "city_type": "مدينة",
+      "official_name_ar": "بدر",
+      "official_name_en": "Badr"
+    },
+    {
+      "city_id": 15984,
+      "region_id": 3,
+      "name_ar": "خيبر",
+      "name_en": "Khaybar",
+      "city_type": "مدينة",
+      "official_name_ar": "خيبر",
+      "official_name_en": "Khaybar"
+    },
+    {
+      "city_id": 18760,
+      "region_id": 3,
+      "name_ar": "مهد الذهب",
+      "name_en": "Mahd Al Thahab",
+      "city_type": "مدينة",
+      "official_name_ar": "مهد الذهب",
+      "official_name_en": "Mahd Al Thahab"
+    },
+    {
+      "city_id": 19269,
+      "region_id": 3,
+      "name_ar": "ينبع",
+      "name_en": "Yanbu",
+      "city_type": "مدينة",
+      "official_name_ar": "ينبع",
+      "official_name_en": "Yanbu"
+    },
+    {
+      "city_id": 19300,
+      "region_id": 3,
+      "name_ar": "الحناكية",
+      "name_en": "Alhanakiuh",
+      "city_type": "مدينة",
+      "official_name_ar": "الحناكيه",
+      "official_name_en": "Alhanakiuh"
+    },
+    {
+      "city_id": 2094,
+      "region_id": 4,
+      "name_ar": "ضرية",
+      "name_en": "Darih",
+      "city_type": "مدينة",
+      "official_name_ar": "ضريه",
+      "official_name_en": "Darih"
+    },
+    {
+      "city_id": 3295,
+      "region_id": 4,
+      "name_ar": "عقلة الصقور",
+      "name_en": "Eaqalah Alsuqur",
+      "city_type": "مدينة",
+      "official_name_ar": "عقله الصقور",
+      "official_name_en": "Eaqalah Alsuqur"
+    },
+    {
+      "city_id": 3581,
+      "region_id": 4,
+      "name_ar": "البطين",
+      "name_en": "Albatin",
+      "city_type": "مدينة",
+      "official_name_ar": "البطين",
+      "official_name_en": "Albatin"
+    },
+    {
+      "city_id": 6114,
+      "region_id": 4,
+      "name_ar": "عنيزة",
+      "name_en": "Eanizah",
+      "city_type": "مدينة",
+      "official_name_ar": "عنيزه",
+      "official_name_en": "Eanizah"
+    },
+    {
+      "city_id": 6145,
+      "region_id": 4,
+      "name_ar": "البدائع",
+      "name_en": "Albadayie",
+      "city_type": "مدينة",
+      "official_name_ar": "البدائع",
+      "official_name_en": "Albadayie"
+    },
+    {
+      "city_id": 11877,
+      "region_id": 4,
+      "name_ar": "رياض الخبراء",
+      "name_en": "Riyadh Al Khabra",
+      "city_type": "مدينة",
+      "official_name_ar": "رياض الخبراء",
+      "official_name_en": "Riad Alkhubara'"
+    },
+    {
+      "city_id": 11880,
+      "region_id": 4,
+      "name_ar": "الخبراء والسحابين",
+      "name_en": "Alkhubara' Wal Sahabeen",
+      "city_type": "مدينة",
+      "official_name_ar": "الخبراء والسحابين",
+      "official_name_en": "Alkhubara' Wal Sahabeen"
+    },
+    {
+      "city_id": 11882,
+      "region_id": 4,
+      "name_ar": "عيون الجواء",
+      "name_en": "Euyun Aljawa'",
+      "city_type": "مدينة",
+      "official_name_ar": "عيون الجواء",
+      "official_name_en": "Euyun Aljawa'"
+    },
+    {
+      "city_id": 11890,
+      "region_id": 4,
+      "name_ar": "دخنة",
+      "name_en": "Dakhnh",
+      "city_type": "مدينة",
+      "official_name_ar": "دخنه",
+      "official_name_en": "Dakhnh"
+    },
+    {
+      "city_id": 11951,
+      "region_id": 4,
+      "name_ar": "القوارة",
+      "name_en": "Alqawaruh",
+      "city_type": "مدينة",
+      "official_name_ar": "القواره",
+      "official_name_en": "Alqawaruh"
+    },
+    {
+      "city_id": 11969,
+      "region_id": 4,
+      "name_ar": "قصيباء الجديده",
+      "name_en": "Qasiba' Aljadidih",
+      "city_type": "مدينة",
+      "official_name_ar": "قصيباء الجديده",
+      "official_name_en": "Qasiba' Aljadidih"
+    },
+    {
+      "city_id": 11983,
+      "region_id": 4,
+      "name_ar": "قصرابن عقيل",
+      "name_en": "Qasirabin Eaqil",
+      "city_type": "مدينة",
+      "official_name_ar": "قصرابن عقيل",
+      "official_name_en": "Qasirabin Eaqil"
+    },
+    {
+      "city_id": 13976,
+      "region_id": 4,
+      "name_ar": "البصر",
+      "name_en": "Albasar",
+      "city_type": "مدينة",
+      "official_name_ar": "البصر",
+      "official_name_en": "Albasar"
+    },
+    {
+      "city_id": 14237,
+      "region_id": 4,
+      "name_ar": "الرس",
+      "name_en": "Ar Rass",
+      "city_type": "مدينة",
+      "official_name_ar": "الرس",
+      "official_name_en": "Alrasu"
+    },
+    {
+      "city_id": 14254,
+      "region_id": 4,
+      "name_ar": "البكيرية",
+      "name_en": "Albikiriuh",
+      "city_type": "مدينة",
+      "official_name_ar": "البكيريه",
+      "official_name_en": "Albikiriuh"
+    },
+    {
+      "city_id": 14261,
+      "region_id": 4,
+      "name_ar": "المذنب",
+      "name_en": "Almudhanib",
+      "city_type": "مدينة",
+      "official_name_ar": "المذنب",
+      "official_name_en": "Almudhanib"
+    },
+    {
+      "city_id": 14301,
+      "region_id": 4,
+      "name_ar": "قبة",
+      "name_en": "Qabah",
+      "city_type": "مدينة",
+      "official_name_ar": "قبه",
+      "official_name_en": "Qabah"
+    },
+    {
+      "city_id": 15718,
+      "region_id": 4,
+      "name_ar": "بريدة",
+      "name_en": "Bariduh",
+      "city_type": "مدينة",
+      "official_name_ar": "بريده",
+      "official_name_en": "Bariduh"
+    },
+    {
+      "city_id": 17989,
+      "region_id": 4,
+      "name_ar": "الشماسية",
+      "name_en": "Alshimasiyah",
+      "city_type": "مدينة",
+      "official_name_ar": "الشماسيه",
+      "official_name_en": "Alshamasiuh"
+    },
+    {
+      "city_id": 1907,
+      "region_id": 5,
+      "name_ar": "قرية العليا",
+      "name_en": "Qaryat al-Ulya",
+      "city_type": "مدينة",
+      "official_name_ar": "قريه العليا",
+      "official_name_en": "Qaryat al-Ulya"
+    },
+    {
+      "city_id": 6121,
+      "region_id": 5,
+      "name_ar": "القطيف",
+      "name_en": "Qatif",
+      "city_type": "مدينة",
+      "official_name_ar": "القطيف",
+      "official_name_en": "Qatif"
+    },
+    {
+      "city_id": 6605,
+      "region_id": 5,
+      "name_ar": "يبرين",
+      "name_en": "Yabrin",
+      "city_type": "مدينة",
+      "official_name_ar": "يبرين",
+      "official_name_en": "Yabrin"
+    },
+    {
+      "city_id": 7390,
+      "region_id": 5,
+      "name_ar": "مليجة",
+      "name_en": "Mulayjah",
+      "city_type": "مدينة",
+      "official_name_ar": "مليجه",
+      "official_name_en": "Mulayjah"
+    },
+    {
+      "city_id": 11018,
+      "region_id": 5,
+      "name_ar": "السعيرة",
+      "name_en": "As Saera",
+      "city_type": "مدينة",
+      "official_name_ar": "السعيره",
+      "official_name_en": "As Saera"
+    },
+    {
+      "city_id": 11023,
+      "region_id": 5,
+      "name_ar": "الصداوى",
+      "name_en": "As Sadawi",
+      "city_type": "مدينة",
+      "official_name_ar": "الصداوى",
+      "official_name_en": "As Sadawi"
+    },
+    {
+      "city_id": 11027,
+      "region_id": 5,
+      "name_ar": "القيصومة",
+      "name_en": "Al Qaisumah",
+      "city_type": "مدينة",
+      "official_name_ar": "القيصومه",
+      "official_name_en": "Al Qaisumah"
+    },
+    {
+      "city_id": 11031,
+      "region_id": 5,
+      "name_ar": "الذيبية",
+      "name_en": "Thebea",
+      "city_type": "مدينة",
+      "official_name_ar": "الذيبيه",
+      "official_name_en": "Thebea"
+    },
+    {
+      "city_id": 11036,
+      "region_id": 5,
+      "name_ar": "قرية العليا - الرفيعه",
+      "name_en": "Qaryah Al Ulya - Al Rofayah",
+      "city_type": "مدينة",
+      "official_name_ar": "الرفيعه",
+      "official_name_en": "Al Rofayah"
+    },
+    {
+      "city_id": 11044,
+      "region_id": 5,
+      "name_ar": "البويبيات",
+      "name_en": "Al Buwaybat",
+      "city_type": "مدينة",
+      "official_name_ar": "البويبيات",
+      "official_name_en": "Al Buwaybat"
+    },
+    {
+      "city_id": 11045,
+      "region_id": 5,
+      "name_ar": "الخبر",
+      "name_en": "Khobar",
+      "city_type": "مدينة",
+      "official_name_ar": "الخبر",
+      "official_name_en": "Khobar"
+    },
+    {
+      "city_id": 11048,
+      "region_id": 5,
+      "name_ar": "الدمام",
+      "name_en": "Aldammam",
+      "city_type": "مدينة",
+      "official_name_ar": "الدمام",
+      "official_name_en": "Aldammam"
+    },
+    {
+      "city_id": 11056,
+      "region_id": 5,
+      "name_ar": "بقيق",
+      "name_en": "Abqaiq",
+      "city_type": "مدينة",
+      "official_name_ar": "بقيق",
+      "official_name_en": "Abqaiq"
+    },
+    {
+      "city_id": 11073,
+      "region_id": 5,
+      "name_ar": "النعيرية",
+      "name_en": "Nariya",
+      "city_type": "مدينة",
+      "official_name_ar": "النعيريه",
+      "official_name_en": "Nariya"
+    },
+    {
+      "city_id": 11868,
+      "region_id": 5,
+      "name_ar": "الخفجي",
+      "name_en": "Al Khafji",
+      "city_type": "مدينة",
+      "official_name_ar": "الخفجى",
+      "official_name_en": "Al Khafji"
+    },
+    {
+      "city_id": 13427,
+      "region_id": 5,
+      "name_ar": "حفر الباطن",
+      "name_en": "Hafar Al-Batin",
+      "city_type": "مدينة",
+      "official_name_ar": "حفر الباطن",
+      "official_name_en": "Hafar Al-Batin"
+    },
+    {
+      "city_id": 13769,
+      "region_id": 5,
+      "name_ar": "العيون",
+      "name_en": "Aleuyun",
+      "city_type": "مدينة",
+      "official_name_ar": "العيون",
+      "official_name_en": "Aleuyun"
+    },
+    {
+      "city_id": 13789,
+      "region_id": 5,
+      "name_ar": "الاحساء",
+      "name_en": "Al Ahsa",
+      "city_type": "مدينة",
+      "official_name_ar": "الاحساء",
+      "official_name_en": "Al Ahsa"
+    },
+    {
+      "city_id": 19366,
+      "region_id": 5,
+      "name_ar": "الجبيل",
+      "name_en": "Jubail",
+      "city_type": "مدينة",
+      "official_name_ar": "الجبيل",
+      "official_name_en": "Jubail"
+    },
+    {
+      "city_id": 19373,
+      "region_id": 5,
+      "name_ar": "رأس تنورة",
+      "name_en": "Ras Tanura",
+      "city_type": "مدينة",
+      "official_name_ar": "رأس تنورة",
+      "official_name_en": "Ras Tanura"
+    },
+    {
+      "city_id": 1339,
+      "region_id": 6,
+      "name_ar": "خميس مشيط",
+      "name_en": "Khamis Mushait",
+      "city_type": "مدينة",
+      "official_name_ar": "خميس مشيط",
+      "official_name_en": "Khamis Mushait"
+    },
+    {
+      "city_id": 2401,
+      "region_id": 6,
+      "name_ar": "البشائر",
+      "name_en": "Al Bashayer",
+      "city_type": "مدينة",
+      "official_name_ar": "البشائر",
+      "official_name_en": "Al Bashayer"
+    },
+    {
+      "city_id": 2499,
+      "region_id": 6,
+      "name_ar": "النماص",
+      "name_en": "Al-Namas",
+      "city_type": "مدينة",
+      "official_name_ar": "النماص",
+      "official_name_en": "Al-Namas"
+    },
+    {
+      "city_id": 2607,
+      "region_id": 6,
+      "name_ar": "تثليث",
+      "name_en": "Tathlith",
+      "city_type": "مدينة",
+      "official_name_ar": "تثليث",
+      "official_name_en": "Tathlith"
+    },
+    {
+      "city_id": 2694,
+      "region_id": 6,
+      "name_ar": "بيشة",
+      "name_en": "Bisha",
+      "city_type": "مدينة",
+      "official_name_ar": "بيشه",
+      "official_name_en": "Bisha"
+    },
+    {
+      "city_id": 2792,
+      "region_id": 6,
+      "name_ar": "ظهران الجنوب - الحرجه",
+      "name_en": "Zahran Al Janub - Alharjah",
+      "city_type": "مدينة",
+      "official_name_ar": "الحرجه",
+      "official_name_en": "Al-Harjah"
+    },
+    {
+      "city_id": 3086,
+      "region_id": 6,
+      "name_ar": "سراة عبيدة",
+      "name_en": "Sarat Ubaida",
+      "city_type": "مدينة",
+      "official_name_ar": "سراة عبيدة",
+      "official_name_en": "Sarat Ubaida"
+    },
+    {
+      "city_id": 4177,
+      "region_id": 6,
+      "name_ar": "بلقرن",
+      "name_en": "Balqarn",
+      "city_type": "مدينة",
+      "official_name_ar": "بلقرن",
+      "official_name_en": "Balqarn"
+    },
+    {
+      "city_id": 4205,
+      "region_id": 6,
+      "name_ar": "طريب",
+      "name_en": "Tarib",
+      "city_type": "مدينة",
+      "official_name_ar": "طريب",
+      "official_name_en": "Tarib"
+    },
+    {
+      "city_id": 4393,
+      "region_id": 6,
+      "name_ar": "ظهران الجنوب",
+      "name_en": "Dhahran Al Janub",
+      "city_type": "مدينة",
+      "official_name_ar": "ظهران الجنوب",
+      "official_name_en": "Dhahran Al Janub"
+    },
+    {
+      "city_id": 6011,
+      "region_id": 6,
+      "name_ar": "العطوف (صبح)",
+      "name_en": "Al Atuf (Sabh)",
+      "city_type": "مدينة",
+      "official_name_ar": "صبح بلحمر",
+      "official_name_en": "Sabah Billahmar"
+    },
+    {
+      "city_id": 6013,
+      "region_id": 6,
+      "name_ar": "أحد رفيدة - الواديين",
+      "name_en": "Ahad Rifaydah - Al-Wadyin Station",
+      "city_type": "مدينة",
+      "official_name_ar": "الواديين",
+      "official_name_en": "Al-Wadyin Station "
+    },
+    {
+      "city_id": 6053,
+      "region_id": 6,
+      "name_ar": "أحد رفيدة",
+      "name_en": "Ahad Rafidah",
+      "city_type": "مدينة",
+      "official_name_ar": "احد رفيده",
+      "official_name_en": "Ahad Rafidah"
+    },
+    {
+      "city_id": 6166,
+      "region_id": 6,
+      "name_ar": "أبها",
+      "name_en": "Abha",
+      "city_type": "مدينة",
+      "official_name_ar": "ابها",
+      "official_name_en": "Abha"
+    },
+    {
+      "city_id": 7453,
+      "region_id": 6,
+      "name_ar": "المجاردة",
+      "name_en": "Almajardah",
+      "city_type": "مدينة",
+      "official_name_ar": "المجارده",
+      "official_name_en": "Almjardh"
+    },
+    {
+      "city_id": 9010,
+      "region_id": 6,
+      "name_ar": "النقيع",
+      "name_en": "Al Negea'",
+      "city_type": "مدينة",
+      "official_name_ar": "النقيع",
+      "official_name_en": "Al Negea'"
+    },
+    {
+      "city_id": 9192,
+      "region_id": 6,
+      "name_ar": "البرك",
+      "name_en": "Albarik",
+      "city_type": "مدينة",
+      "official_name_ar": "البرك",
+      "official_name_en": "Albarik"
+    },
+    {
+      "city_id": 10907,
+      "region_id": 6,
+      "name_ar": "رجال المع",
+      "name_en": "Rijal Al Ma",
+      "city_type": "مدينة",
+      "official_name_ar": "رجال المع",
+      "official_name_en": "Rijal Al Ma"
+    },
+    {
+      "city_id": 11308,
+      "region_id": 6,
+      "name_ar": "محائل",
+      "name_en": "Muhayil",
+      "city_type": "مدينة",
+      "official_name_ar": "محائل",
+      "official_name_en": "Muhayil"
+    },
+    {
+      "city_id": 18048,
+      "region_id": 6,
+      "name_ar": "بلسمر",
+      "name_en": "Billasmar",
+      "city_type": "مدينة",
+      "official_name_ar": "بلسمر",
+      "official_name_en": "Billasmar"
+    },
+    {
+      "city_id": 18399,
+      "region_id": 6,
+      "name_ar": "تنومة",
+      "name_en": "Tanawma",
+      "city_type": "مدينة",
+      "official_name_ar": "تنومة",
+      "official_name_en": "Tanawma"
+    },
+    {
+      "city_id": 12578,
+      "region_id": 7,
+      "name_ar": "تيماء",
+      "name_en": "Tima'",
+      "city_type": "مدينة",
+      "official_name_ar": "تيماء",
+      "official_name_en": "Tima'"
+    },
+    {
+      "city_id": 12587,
+      "region_id": 7,
+      "name_ar": "أملج",
+      "name_en": "Amlij",
+      "city_type": "مدينة",
+      "official_name_ar": "املج",
+      "official_name_en": "Amlij"
+    },
+    {
+      "city_id": 12655,
+      "region_id": 7,
+      "name_ar": "ضباء",
+      "name_en": "Daba'",
+      "city_type": "مدينة",
+      "official_name_ar": "ضباء",
+      "official_name_en": "Daba'"
+    },
+    {
+      "city_id": 12679,
+      "region_id": 7,
+      "name_ar": "الوجه",
+      "name_en": "Alwajh",
+      "city_type": "مدينة",
+      "official_name_ar": "الوجه",
+      "official_name_en": "Alwajh"
+    },
+    {
+      "city_id": 12694,
+      "region_id": 7,
+      "name_ar": "حقل",
+      "name_en": "Haql",
+      "city_type": "مدينة",
+      "official_name_ar": "حقل",
+      "official_name_en": "Haql"
+    },
+    {
+      "city_id": 12703,
+      "region_id": 7,
+      "name_ar": "البدع - البدع",
+      "name_en": "Al Bad - Albadae",
+      "city_type": "مدينة",
+      "official_name_ar": "البدع",
+      "official_name_en": "Albadae"
+    },
+    {
+      "city_id": 12713,
+      "region_id": 7,
+      "name_ar": "بئر بن هرماس",
+      "name_en": "Bayir Bin Hirmas",
+      "city_type": "مدينة",
+      "official_name_ar": "بئر بن هرماس",
+      "official_name_en": "Bayir Bin Hirmas"
+    },
+    {
+      "city_id": 19375,
+      "region_id": 7,
+      "name_ar": "تبوك",
+      "name_en": "Tbwk",
+      "city_type": "مدينة",
+      "official_name_ar": "تبوك",
+      "official_name_en": "Tbwk"
+    },
+    {
+      "city_id": 1808,
+      "region_id": 8,
+      "name_ar": "الشملى",
+      "name_en": "Alshumlaa",
+      "city_type": "مدينة",
+      "official_name_ar": "الشملى",
+      "official_name_en": "Alshumlaa"
+    },
+    {
+      "city_id": 1863,
+      "region_id": 8,
+      "name_ar": "سميراء",
+      "name_en": "Samira'",
+      "city_type": "مدينة",
+      "official_name_ar": "سميراء",
+      "official_name_en": "Samira'"
+    },
+    {
+      "city_id": 3458,
+      "region_id": 8,
+      "name_ar": "السليمي",
+      "name_en": "Alsalimi",
+      "city_type": "مدينة",
+      "official_name_ar": "السليمي",
+      "official_name_en": "Alsalimi"
+    },
+    {
+      "city_id": 10061,
+      "region_id": 8,
+      "name_ar": "بقعاء",
+      "name_en": "Biqaea'",
+      "city_type": "مدينة",
+      "official_name_ar": "بقعاء",
+      "official_name_en": "Biqaea'"
+    },
+    {
+      "city_id": 10099,
+      "region_id": 8,
+      "name_ar": "تربة",
+      "name_en": "Turba",
+      "city_type": "مدينة",
+      "official_name_ar": "تربة",
+      "official_name_en": "Turba"
+    },
+    {
+      "city_id": 13674,
+      "region_id": 8,
+      "name_ar": "حائل",
+      "name_en": "Hayil",
+      "city_type": "مدينة",
+      "official_name_ar": "حائل",
+      "official_name_en": "Hayil"
+    },
+    {
+      "city_id": 15413,
+      "region_id": 8,
+      "name_ar": "جبة",
+      "name_en": "Jabah",
+      "city_type": "مدينة",
+      "official_name_ar": "جبه",
+      "official_name_en": "Jabah"
+    },
+    {
+      "city_id": 15883,
+      "region_id": 8,
+      "name_ar": "الأجفر",
+      "name_en": "Alajfir",
+      "city_type": "مدينة",
+      "official_name_ar": "الاجفر",
+      "official_name_en": "Alajfir"
+    },
+    {
+      "city_id": 17419,
+      "region_id": 8,
+      "name_ar": "الحائط",
+      "name_en": "Alhayit",
+      "city_type": "مدينة",
+      "official_name_ar": "الحائط",
+      "official_name_en": "Alhayit"
+    },
+    {
+      "city_id": 1776,
+      "region_id": 9,
+      "name_ar": "طلعه التمياط",
+      "name_en": "Talaeah Altamyat",
+      "city_type": "مدينة",
+      "official_name_ar": "طلعه التمياط",
+      "official_name_en": "Talaeah Altamyat"
+    },
+    {
+      "city_id": 1778,
+      "region_id": 9,
+      "name_ar": "عرعر",
+      "name_en": "Earear",
+      "city_type": "مدينة",
+      "official_name_ar": "عرعر",
+      "official_name_en": "Earear"
+    },
+    {
+      "city_id": 12190,
+      "region_id": 9,
+      "name_ar": "طريف",
+      "name_en": "Tarif",
+      "city_type": "مدينة",
+      "official_name_ar": "طريف",
+      "official_name_en": "Tarif"
+    },
+    {
+      "city_id": 12200,
+      "region_id": 9,
+      "name_ar": "شعبة نصاب",
+      "name_en": "Shaebih Nasab",
+      "city_type": "مدينة",
+      "official_name_ar": "شعبه نصاب",
+      "official_name_en": "Shaebih Nasab"
+    },
+    {
+      "city_id": 12220,
+      "region_id": 9,
+      "name_ar": "ابن شريم",
+      "name_en": "Hijrat Bin Sharim",
+      "city_type": "مدينة",
+      "official_name_ar": "ابن شريم",
+      "official_name_en": "Ibn Sharim"
+    },
+    {
+      "city_id": 12226,
+      "region_id": 9,
+      "name_ar": "رفحاء",
+      "name_en": "Rafha'",
+      "city_type": "مدينة",
+      "official_name_ar": "رفحاء",
+      "official_name_en": "Rafha'"
+    },
+    {
+      "city_id": 12515,
+      "region_id": 9,
+      "name_ar": "ام خنصر",
+      "name_en": "Umm Khansur",
+      "city_type": "مدينة",
+      "official_name_ar": "ام خنصر",
+      "official_name_en": "Umm Khansur"
+    },
+    {
+      "city_id": 12518,
+      "region_id": 9,
+      "name_ar": "العويقيلة",
+      "name_en": "Aleuyqilh",
+      "city_type": "مدينة",
+      "official_name_ar": "العويقيله",
+      "official_name_en": "Aleuyqilh"
+    },
+    {
+      "city_id": 15888,
+      "region_id": 9,
+      "name_ar": "لينه",
+      "name_en": "Laynah",
+      "city_type": "مدينة",
+      "official_name_ar": "لينه",
+      "official_name_en": "Laynah"
+    },
+    {
+      "city_id": 15899,
+      "region_id": 9,
+      "name_ar": "روضة هباس",
+      "name_en": "Rawdat Hibas",
+      "city_type": "مدينة",
+      "official_name_ar": "روضة هباس",
+      "official_name_en": "Rawdat Hibas"
+    },
+    {
+      "city_id": 13,
+      "region_id": 10,
+      "name_ar": "صبياء",
+      "name_en": "Sibya'",
+      "city_type": "مدينة",
+      "official_name_ar": "صبياء",
+      "official_name_en": "Sibya'"
+    },
+    {
+      "city_id": 6099,
+      "region_id": 10,
+      "name_ar": "فرسان - فرسان",
+      "name_en": "Farasan - Farsan",
+      "city_type": "مدينة",
+      "official_name_ar": "فرسان",
+      "official_name_en": "Farsan"
+    },
+    {
+      "city_id": 12293,
+      "region_id": 10,
+      "name_ar": "بيش",
+      "name_en": "Baysh",
+      "city_type": "مدينة",
+      "official_name_ar": "بيش",
+      "official_name_en": "Baysh"
+    },
+    {
+      "city_id": 14304,
+      "region_id": 10,
+      "name_ar": "أبو عريش - أبو عريش",
+      "name_en": "Abu Arish - 'Abu Earish",
+      "city_type": "مدينة",
+      "official_name_ar": "ابو عريش",
+      "official_name_en": "'Abu Earish"
+    },
+    {
+      "city_id": 14463,
+      "region_id": 10,
+      "name_ar": "صامطة",
+      "name_en": "Samith",
+      "city_type": "مدينة",
+      "official_name_ar": "صامطه",
+      "official_name_en": "Samith"
+    },
+    {
+      "city_id": 14490,
+      "region_id": 10,
+      "name_ar": "أحد المسارحة",
+      "name_en": "Ahad Almasarihah",
+      "city_type": "مدينة",
+      "official_name_ar": "احد المسارحه",
+      "official_name_en": "Ahad al Masarihah"
+    },
+    {
+      "city_id": 14722,
+      "region_id": 10,
+      "name_ar": "ضمد",
+      "name_en": "Damad",
+      "city_type": "مدينة",
+      "official_name_ar": "ضمد",
+      "official_name_en": "Damad"
+    },
+    {
+      "city_id": 15716,
+      "region_id": 10,
+      "name_ar": "جازان",
+      "name_en": "Jazan",
+      "city_type": "مدينة",
+      "official_name_ar": "جازان",
+      "official_name_en": "Jazan"
+    },
+    {
+      "city_id": 3731,
+      "region_id": 11,
+      "name_ar": "نجران",
+      "name_en": "Najran",
+      "city_type": "مدينة",
+      "official_name_ar": "نجران",
+      "official_name_en": "Najran"
+    },
+    {
+      "city_id": 3735,
+      "region_id": 11,
+      "name_ar": "المنخلي",
+      "name_en": "Al-Mankhali",
+      "city_type": "مدينة",
+      "official_name_ar": "المنخلي",
+      "official_name_en": "Al-Mankhali"
+    },
+    {
+      "city_id": 3736,
+      "region_id": 11,
+      "name_ar": "شرورة",
+      "name_en": "Sharurah",
+      "city_type": "مدينة",
+      "official_name_ar": "شروره",
+      "official_name_en": "Sharurah"
+    },
+    {
+      "city_id": 3739,
+      "region_id": 11,
+      "name_ar": "تماني",
+      "name_en": "Tamani",
+      "city_type": "مدينة",
+      "official_name_ar": "تماني",
+      "official_name_en": "Tamani"
+    },
+    {
+      "city_id": 3755,
+      "region_id": 11,
+      "name_ar": "يدمة",
+      "name_en": "Yadamah",
+      "city_type": "مدينة",
+      "official_name_ar": "يدمه",
+      "official_name_en": "Yadamah"
+    },
+    {
+      "city_id": 3795,
+      "region_id": 11,
+      "name_ar": "حبونا",
+      "name_en": "Hubuna",
+      "city_type": "مدينة",
+      "official_name_ar": "حبونا",
+      "official_name_en": "Hubuna"
+    },
+    {
+      "city_id": 4014,
+      "region_id": 11,
+      "name_ar": "الحصينية",
+      "name_en": "Al Husayniyah",
+      "city_type": "مدينة",
+      "official_name_ar": "الحصينية",
+      "official_name_en": "Al Husayniyah"
+    },
+    {
+      "city_id": 1463,
+      "region_id": 12,
+      "name_ar": "قلوة",
+      "name_en": "Qilwah",
+      "city_type": "مدينة",
+      "official_name_ar": "قلوه",
+      "official_name_en": "Qilwah"
+    },
+    {
+      "city_id": 3554,
+      "region_id": 12,
+      "name_ar": "بلجرشي",
+      "name_en": "Baljurashi",
+      "city_type": "مدينة",
+      "official_name_ar": "بلجرشى",
+      "official_name_en": "Baljurashi"
+    },
+    {
+      "city_id": 3696,
+      "region_id": 12,
+      "name_ar": "بني حسن",
+      "name_en": "bani hassan",
+      "city_type": "مدينة",
+      "official_name_ar": "بني حسن",
+      "official_name_en": "Al-Tho'ban"
+    },
+    {
+      "city_id": 7978,
+      "region_id": 12,
+      "name_ar": "الأطاولة",
+      "name_en": "Alatawilah",
+      "city_type": "مدينة",
+      "official_name_ar": "الاطاوله",
+      "official_name_en": "Al-Atawilah "
+    },
+    {
+      "city_id": 8768,
+      "region_id": 12,
+      "name_ar": "المخواة",
+      "name_en": "Al-Makhwah",
+      "city_type": "مدينة",
+      "official_name_ar": "المخواه",
+      "official_name_en": "Al-Makhwah"
+    },
+    {
+      "city_id": 12042,
+      "region_id": 12,
+      "name_ar": "المندق",
+      "name_en": "Al-mandaq",
+      "city_type": "مدينة",
+      "official_name_ar": "المندق",
+      "official_name_en": "Al-mandaq"
+    },
+    {
+      "city_id": 14244,
+      "region_id": 12,
+      "name_ar": "الباحة",
+      "name_en": "Al Baha",
+      "city_type": "مدينة",
+      "official_name_ar": "الباحة",
+      "official_name_en": "Al Baha"
+    },
+    {
+      "city_id": 18095,
+      "region_id": 12,
+      "name_ar": "العقيق",
+      "name_en": "Al-Aqiq",
+      "city_type": "مدينة",
+      "official_name_ar": "العقيق",
+      "official_name_en": "Al-Aqiq"
+    },
+    {
+      "city_id": 12195,
+      "region_id": 13,
+      "name_ar": "دومة الجندل",
+      "name_en": "Dumat Al-Jandal",
+      "city_type": "مدينة",
+      "official_name_ar": "دومة الجندل",
+      "official_name_en": "Dumat Al-Jandal"
+    },
+    {
+      "city_id": 12209,
+      "region_id": 13,
+      "name_ar": "طبرجل",
+      "name_en": "Tabarjal",
+      "city_type": "مدينة",
+      "official_name_ar": "طبرجل",
+      "official_name_en": "Tabarjal"
+    },
+    {
+      "city_id": 12234,
+      "region_id": 13,
+      "name_ar": "صوير",
+      "name_en": "Suwayr",
+      "city_type": "مدينة",
+      "official_name_ar": "صوير",
+      "official_name_en": "Suwayr"
+    },
+    {
+      "city_id": 12532,
+      "region_id": 13,
+      "name_ar": "سكاكا",
+      "name_en": "Sakakah",
+      "city_type": "مدينة",
+      "official_name_ar": "سكاكا",
+      "official_name_en": "Sakakah"
+    },
+    {
+      "city_id": 12536,
+      "region_id": 13,
+      "name_ar": "القريات",
+      "name_en": "Qurayyat",
+      "city_type": "مدينة",
+      "official_name_ar": "القريات",
+      "official_name_en": "Qurayyat"
+    },
+    {
+      "city_id": 12548,
+      "region_id": 13,
+      "name_ar": "العيساوية",
+      "name_en": "Al Issawiyah",
+      "city_type": "مدينة",
+      "official_name_ar": "العيساويه",
+      "official_name_en": "Al Issawiyah"
+    }
+  ],
+  "official_cities_not_matched": [
+    {
+      "city_id": 14282,
+      "region_id": 4,
+      "name_ar": "الاسياح",
+      "city_type": "مدينة",
+      "reason": "No matching city_id in the existing municipal dataset; no name-based reassignment performed."
+    },
+    {
+      "city_id": 1338,
+      "region_id": 6,
+      "name_ar": "وادى بن هشبل",
+      "city_type": "مدينة",
+      "reason": "No matching city_id in the existing municipal dataset; no name-based reassignment performed."
+    },
+    {
+      "city_id": 8584,
+      "region_id": 6,
+      "name_ar": "بارق",
+      "city_type": "مدينة",
+      "reason": "No matching city_id in the existing municipal dataset; no name-based reassignment performed."
+    },
+    {
+      "city_id": 4001,
+      "region_id": 11,
+      "name_ar": "خباش",
+      "city_type": "مدينة",
+      "reason": "No matching city_id in the existing municipal dataset; no name-based reassignment performed."
+    },
+    {
+      "city_id": 3553,
+      "region_id": 12,
+      "name_ar": "بني كبير",
+      "city_type": "مدينة",
+      "reason": "No matching city_id in the existing municipal dataset; no name-based reassignment performed."
+    },
+    {
+      "city_id": 18224,
+      "region_id": 12,
+      "name_ar": "معشوقه",
+      "city_type": "مدينة",
+      "reason": "No matching city_id in the existing municipal dataset; no name-based reassignment performed."
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
+  CalendarDays,
   LogIn,
   LogOut,
   Settings,
@@ -30,6 +31,21 @@ import SectionTabs from "./SectionTabs";
 import AlertsBell from "./AlertsBell";
 import { visibleGroups, matchesPath } from "./workspaceNavigation";
 
+const formatHeaderDate = (
+  value: Date,
+  language: string,
+  calendar: string,
+) =>
+  new Intl.DateTimeFormat(language, {
+    calendar,
+    numberingSystem: "latn",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    ...(calendar === "islamic-umalqura" ? { era: "short" as const } : {}),
+    timeZone: "Asia/Riyadh",
+  }).format(value);
+
 export default function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const { language, setLanguage, tr } = useLanguage();
@@ -45,6 +61,31 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const [headerHeight, setHeaderHeight] = useState(69);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [headerNow, setHeaderNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (location.pathname !== "/") return;
+
+    const timer = window.setInterval(() => setHeaderNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [location.pathname]);
+
+  const headerHour = Number(
+    new Intl.DateTimeFormat("en", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: "Asia/Riyadh",
+    }).format(headerNow),
+  );
+
+  const headerGreeting =
+    headerHour >= 5 && headerHour < 12 ? "Good morning," : "Good evening,";
+
+  const headerWeekday = new Intl.DateTimeFormat(language, {
+    weekday: "long",
+    timeZone: "Asia/Riyadh",
+  }).format(headerNow);
+
   const items = visibleGroups((resource) =>
     user?.role === "super_admin" ? true : can(resource),
   );
@@ -122,6 +163,27 @@ export default function Layout({ children }: { children: ReactNode }) {
         >
           <BrandLogo />
         </Link>
+
+        {user && location.pathname === "/" && (
+          <div className="flex min-w-0 flex-1 basis-[220px] flex-col justify-center gap-0.5 py-0.5">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm font-bold leading-6 sm:text-base">
+              <span className="text-[var(--brand-primary)]">{tr(headerGreeting)}</span>
+              <bdi className="font-black text-[var(--wameed-text)]">
+                {user.full_name || user.username || tr("there")}
+              </bdi>
+            </p>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[11px] font-semibold leading-5 text-[var(--brand-muted)] sm:text-xs">
+              <span className="inline-flex items-center gap-1 text-[var(--brand-primary)]">
+                <CalendarDays className="h-3.5 w-3.5 text-[var(--brand-highlight)]" aria-hidden="true" />
+                {headerWeekday}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{formatHeaderDate(headerNow, language, "islamic-umalqura")}</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatHeaderDate(headerNow, language, "gregory")}</span>
+            </div>
+          </div>
+        )}
 
         <div className="ms-auto flex shrink-0 items-center gap-2">
           {user && <GlobalSearch />}

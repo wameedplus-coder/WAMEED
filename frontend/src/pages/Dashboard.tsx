@@ -7,7 +7,6 @@ import {
   tr,
   direction,
 } from "../i18n/runtime";
-import { useLanguage as useUiLanguage } from "../contexts/LanguageContext";
 import {
   useCallback,
   useEffect,
@@ -20,22 +19,20 @@ import {
   Building2,
   KeyRound,
   LayoutGrid,
-  CalendarDays,
   Activity,
   Clock3,
   AlertCircle,
   RefreshCw,
-  Wallet,
   Wrench,
   FilePlus2,
-  Users,
   FileText,
-  Gauge,
   CheckCircle2,
   Eye,
   EyeOff,
+  Users,
+  Wallet,
+  Gauge,
 } from "lucide-react";
-import { useAuth } from "../contexts/AuthContext";
 import { usePermissions } from "../contexts/PermissionsContext";
 import NotificationCenter from "../components/platform/NotificationCenter";
 import {
@@ -50,23 +47,6 @@ const number = (value: number) =>
     maximumFractionDigits: 2,
   }).format(value);
 
-const heroDate = (
-  value: Date,
-  language: string,
-  calendar: string,
-) =>
-  new Intl.DateTimeFormat(language, {
-    calendar,
-    numberingSystem: "latn",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    ...(calendar === "islamic-umalqura"
-      ? { era: "short" as const }
-      : {}),
-    timeZone: "Asia/Riyadh",
-  }).format(value);
-
 const upcomingDate = (value: string) =>
   new Intl.DateTimeFormat(dateLocale(), {
     day: "numeric",
@@ -76,8 +56,6 @@ const upcomingDate = (value: string) =>
   }).format(new Date(`${value}T12:00:00`));
 
 export default function Dashboard() {
-  const { language } = useUiLanguage();
-  const { user } = useAuth();
   const { can } = usePermissions();
 
   const [now, setNow] = useState(() => new Date());
@@ -169,31 +147,43 @@ export default function Dashboard() {
     };
   }, [refresh]);
 
-  const hour = Number(
-    new Intl.DateTimeFormat("en", {
-      hour: "numeric",
-      hourCycle: "h23",
-      timeZone: "Asia/Riyadh",
-    }).format(now),
-  );
-
-  const greeting =
-    hour >= 5 && hour < 12
-      ? "Good morning,"
-      : "Good evening,";
-
-  const weekday = new Intl.DateTimeFormat(language, {
-    weekday: "long",
-    timeZone: "Asia/Riyadh",
-  }).format(now);
-
   const primaryActions = [
-    { title: "Add property", href: "/properties?action=create", icon: Building2, allowed: can("properties", "create") },
-    { title: "Lease a unit", href: "/contracts?action=create", icon: FilePlus2, allowed: can("contracts", "create") },
-    { title: "Add tenant", href: "/tenants?action=create", icon: Users, allowed: can("tenants", "create") },
-    { title: "Record payment", href: "/payments?action=create", icon: Wallet, allowed: can("payments", "create") },
-    { title: "Record expense", href: "/payments?action=create&tab=expenses", icon: Wallet, allowed: can("expenses", "create") },
-    { title: "Record meter reading", href: "/calculation", icon: Gauge, allowed: can("meters", "create") },
+    {
+      title: "Add property",
+      href: "/properties?action=create",
+      icon: Building2,
+      allowed: can("properties", "create"),
+    },
+    {
+      title: "Lease a unit",
+      href: "/contracts?action=create",
+      icon: FilePlus2,
+      allowed: can("contracts", "create"),
+    },
+    {
+      title: "Add tenant",
+      href: "/tenants?action=create",
+      icon: Users,
+      allowed: can("tenants", "create"),
+    },
+    {
+      title: "Record payment",
+      href: "/payments?action=create",
+      icon: Wallet,
+      allowed: can("payments", "create"),
+    },
+    {
+      title: "Record expense",
+      href: "/payments?action=create&tab=expenses",
+      icon: Wallet,
+      allowed: can("expenses", "create"),
+    },
+    {
+      title: "Record meter reading",
+      href: "/calculation",
+      icon: Gauge,
+      allowed: can("meters", "create"),
+    },
   ].filter((item) => item.allowed);
 
 
@@ -208,27 +198,6 @@ export default function Dashboard() {
       {/* Welcome, date, quick actions and refresh */}
       <header className="dashboard-welcome dashboard-header-layout relative rounded-[1.5rem] border p-4 sm:p-5">
         <div className="dashboard-header-grid">
-          <div className="dashboard-header-intro min-w-0">
-            <p className="dashboard-greeting text-base font-bold">
-              <span className="dashboard-greeting-label">{tr(greeting)}</span>
-              <bdi className="dashboard-user-name">
-                {user?.full_name || user?.username || tr("there")}
-              </bdi>
-              <span className="dashboard-date-inline">
-                <span className="dashboard-date-separator">·</span>
-                <span className="dashboard-weekday inline-flex items-center gap-1.5">
-                  <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                  {weekday}
-                </span>
-                <span className="dashboard-date-separator">·</span>
-                <span>{heroDate(now, language, "islamic-umalqura")}</span>
-                <span className="dashboard-date-separator">·</span>
-                <span>{heroDate(now, language, "gregory")}</span>
-              </span>
-            </p>
-
-          </div>
-
           <div className="dashboard-header-tools">
 
 
@@ -391,7 +360,7 @@ export default function Dashboard() {
             {primaryActions.length > 0 && (
               <section
                 aria-label={tr("Quick actions")}
-                className="dashboard-quick-actions dashboard-header-actions"
+                className="dashboard-quick-actions dashboard-header-actions dashboard-panel flex min-w-0 flex-col overflow-hidden rounded-2xl border p-4"
               >
                 <div className="dashboard-quick-actions-list">
                   {primaryActions.map(({ title, href, icon: Icon }) => (
@@ -411,218 +380,6 @@ export default function Dashboard() {
                     </Link>
                   ))}
                 </div>
-              </section>
-            )}
-
-          </div>
-
-          <div className="dashboard-header-refresh">
-            <button
-              type="button"
-              onClick={() => void refresh()}
-              disabled={loading}
-              aria-label={tr("Refresh data")}
-              data-tooltip={tr("Refresh data")}
-              className="dashboard-button dashboard-refresh-icon inline-flex items-center justify-center rounded-lg border disabled:cursor-wait disabled:opacity-60"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-                aria-hidden="true"
-              />
-            </button>
-
-
-
-            {updatedAt && (
-              <p className="dashboard-muted text-xs" role="status" dir="ltr">
-                {updatedAt.toLocaleTimeString(numberLocale(), {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  timeZone: "Asia/Riyadh",
-                })}
-              </p>
-            )}
-          </div>
-        </div>
-      </header>
-
-
-
-
-      {/* Error */}
-      {error && (
-        <div
-          role="alert"
-          className="dashboard-error flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-5"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              className="mt-0.5 h-5 w-5 shrink-0"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="font-bold">
-                {tr("Unable to")}{" "}
-                {summary ? tr("Refresh") : tr("Load")}{" "}
-                {tr("Data")}
-              </p>
-              <p className="mt-1 text-sm">{tr(error)}</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void refresh()}
-            className="min-h-11 rounded-xl border border-current px-4 py-2 text-sm font-bold disabled:opacity-50"
-          >
-            {tr("Retry")}
-          </button>
-        </div>
-      )}
-
-      {/* Loading */}
-      {!summary && loading && (
-        <section
-          aria-label={tr("Loading your dashboard")}
-          role="status"
-          aria-busy="true"
-          className="space-y-5"
-        >
-          <span className="sr-only">
-            {tr("Loading your dashboard")}
-          </span>
-
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                className="dashboard-panel animate-pulse rounded-2xl p-5"
-              >
-                <div className="dashboard-skeleton h-4 w-24 rounded" />
-                <div className="dashboard-skeleton mt-6 h-9 w-16 rounded" />
-                <div className="dashboard-skeleton mt-4 h-3 w-3/4 rounded" />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {summary && (
-        <div className="space-y-8" aria-busy={loading}>
-          {/* Attention and financial overview */}
-          <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2">
-            {/* Needs attention */}
-            {can("contracts") && (
-              <section
-                aria-labelledby="attention-title"
-                className="dashboard-panel flex min-w-0 flex-col overflow-hidden rounded-2xl border"
-              >
-                <div className="flex items-center justify-between gap-3 border-b dashboard-divider px-4 py-3">
-                  <div className="min-w-0">
-                    <h2 id="attention-title" className="text-base font-black">
-                      {tr("Needs attention")}
-                    </h2>
-                    <p className="dashboard-muted mt-0.5 text-xs">
-                      {tr("Items that may need your follow-up")}
-                    </p>
-                  </div>
-                  <Link
-                    to="/contracts"
-                    className="dashboard-link shrink-0 text-xs font-bold"
-                  >
-                    {tr("View all")}
-                  </Link>
-                </div>
-
-                {(() => {
-                  const attentionContracts = contracts
-                    .filter((contract) =>
-                      contract.status === "expired" ||
-                      contract.status === "upcoming"
-                    )
-                    .sort((a, b) => {
-                      if (a.status !== b.status) {
-                        return a.status === "expired" ? -1 : 1;
-                      }
-                      return a.end_date.localeCompare(b.end_date);
-                    });
-
-                  const expiredCount = contracts.filter(
-                    (contract) => contract.status === "expired"
-                  ).length;
-                  const upcomingCount = contracts.filter(
-                    (contract) => contract.status === "upcoming"
-                  ).length;
-
-                  return (
-                    <>
-                      <div className="grid grid-cols-2 gap-2 px-4 py-3">
-                        <div className="rounded-xl border dashboard-divider px-3 py-2">
-                          <span className="dashboard-muted block text-xs">
-                            {tr("Expired")}
-                          </span>
-                          <strong className="mt-1 block text-xl font-black tabular-nums">
-                            {number(expiredCount)}
-                          </strong>
-                        </div>
-                        <div className="rounded-xl border dashboard-divider px-3 py-2">
-                          <span className="dashboard-muted block text-xs">
-                            {tr("Upcoming")}
-                          </span>
-                          <strong className="mt-1 block text-xl font-black tabular-nums">
-                            {number(upcomingCount)}
-                          </strong>
-                        </div>
-                      </div>
-
-                      {attentionContracts.length > 0 ? (
-                        <div className="divide-y dashboard-divider">
-                          {attentionContracts.slice(0, 3).map((contract) => (
-                            <Link
-                              key={contract.id}
-                              to={`/contracts/${contract.id}`}
-                              className="dashboard-row flex min-w-0 items-center justify-between gap-3 px-4 py-2.5"
-                            >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <span className="dashboard-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-                                  <FileText className="h-4 w-4" aria-hidden="true" />
-                                </span>
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-bold">
-                                    {contract.tenant_name}
-                                  </p>
-                                  <p className="dashboard-muted mt-0.5 truncate text-[11px]">
-                                    {contract.property_name}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="shrink-0 text-end">
-                                <span className="block text-[11px] font-bold">
-                                  {tr(contract.status === "expired" ? "Expired" : "Upcoming")}
-                                </span>
-                                <span className="dashboard-muted mt-0.5 block text-[10px]">
-                                  {upcomingDate(
-                                    (contract.status === "expired"
-                                      ? contract.end_date
-                                      : contract.start_date).slice(0, 10)
-                                  )}
-                                </span>
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2 px-4 py-4">
-                          <CheckCircle2 className="h-5 w-5 shrink-0 dashboard-positive" />
-                          <p className="text-xs font-semibold">
-                            {tr("No contracts need attention")}
-                          </p>
-                        </div>
-                      )}
-                    </>
-                  );
-                })()}
               </section>
             )}
 
@@ -767,15 +524,19 @@ export default function Dashboard() {
                           );
                         })}
                       </div>
-                      <div className="flex items-center justify-between border-t dashboard-divider pt-3">
-                        <span className="dashboard-muted flex items-center gap-2 text-xs font-medium">
-                          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                            <path d="M14 3v6h5M9 14h6M9 18h6" />
-                          </svg>
-                          {tr("Total contracts")}
-                        </span>
-                        <strong className="text-sm font-black tabular-nums text-black dark:text-black">
+                      <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F1F2F4] bg-[#FCFCFD] px-4 py-3.5 dark:border-[#374151] dark:bg-[#202833]">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F1F2F4] text-[#AEB4BC] dark:bg-[#303A46] dark:text-[#D1D5DB]">
+                            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                              <path d="M14 3v6h5M9 14h6M9 18h6" />
+                            </svg>
+                          </span>
+                          <span className="dashboard-muted min-w-0 text-sm font-bold">
+                            {tr("Total contracts")}
+                          </span>
+                        </div>
+                        <strong className="shrink-0 text-2xl font-black leading-none tracking-tight tabular-nums text-[#AEB4BC] dark:text-[#D1D5DB] sm:text-3xl">
                           {number(items.reduce((sum, item) => sum + item.count, 0))}
                         </strong>
                       </div>
@@ -784,6 +545,222 @@ export default function Dashboard() {
                 })()}
               </section>
             )}
+
+          </div>
+
+          <div className="dashboard-header-refresh">
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              disabled={loading}
+              aria-label={tr("Refresh data")}
+              data-tooltip={tr("Refresh data")}
+              className="dashboard-button dashboard-refresh-icon inline-flex items-center justify-center rounded-lg border disabled:cursor-wait disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+
+
+
+            {updatedAt && (
+              <p className="dashboard-muted text-xs" role="status" dir="ltr">
+                {updatedAt.toLocaleTimeString(numberLocale(), {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: "Asia/Riyadh",
+                })}
+              </p>
+            )}
+          </div>
+        </div>
+      </header>
+
+
+
+
+      {/* Error */}
+      {error && (
+        <div
+          role="alert"
+          className="dashboard-error flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-5"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle
+              className="mt-0.5 h-5 w-5 shrink-0"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-bold">
+                {tr("Unable to")}{" "}
+                {summary ? tr("Refresh") : tr("Load")}{" "}
+                {tr("Data")}
+              </p>
+              <p className="mt-1 text-sm">{tr(error)}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void refresh()}
+            className="min-h-11 rounded-xl border border-current px-4 py-2 text-sm font-bold disabled:opacity-50"
+          >
+            {tr("Retry")}
+          </button>
+        </div>
+      )}
+
+      {/* Loading */}
+      {!summary && loading && (
+        <section
+          aria-label={tr("Loading your dashboard")}
+          role="status"
+          aria-busy="true"
+          className="space-y-5"
+        >
+          <span className="sr-only">
+            {tr("Loading your dashboard")}
+          </span>
+
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="dashboard-panel animate-pulse rounded-2xl p-5"
+              >
+                <div className="dashboard-skeleton h-4 w-24 rounded" />
+                <div className="dashboard-skeleton mt-6 h-9 w-16 rounded" />
+                <div className="dashboard-skeleton mt-4 h-3 w-3/4 rounded" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {summary && (
+        <div className="space-y-8" aria-busy={loading}>
+          {/* Attention and financial overview */}
+          <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2">
+            {/* Needs attention */}
+            {can("contracts") && (
+              <section
+                aria-labelledby="attention-title"
+                className="dashboard-panel flex min-w-0 flex-col overflow-hidden rounded-2xl border"
+              >
+                <div className="flex items-center justify-between gap-3 border-b dashboard-divider px-4 py-3">
+                  <div className="min-w-0">
+                    <h2 id="attention-title" className="text-base font-black">
+                      {tr("Needs attention")}
+                    </h2>
+                    <p className="dashboard-muted mt-0.5 text-xs">
+                      {tr("Items that may need your follow-up")}
+                    </p>
+                  </div>
+                  <Link
+                    to="/contracts"
+                    className="dashboard-link shrink-0 text-xs font-bold"
+                  >
+                    {tr("View all")}
+                  </Link>
+                </div>
+
+                {(() => {
+                  const todayInRiyadh = new Intl.DateTimeFormat("en-CA", {
+                    timeZone: "Asia/Riyadh",
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                  }).format(now);
+
+                  const daysUntilEnd = (value: string) => {
+                    if (!value) return Number.POSITIVE_INFINITY;
+                    const end = Date.parse(`${value.slice(0, 10)}T00:00:00Z`);
+                    const today = Date.parse(`${todayInRiyadh}T00:00:00Z`);
+                    return Math.ceil((end - today) / 86400000);
+                  };
+
+                  const actualStatus = (contract: ContractRecord) =>
+                    contract.status === "active" &&
+                    daysUntilEnd(contract.end_date) < 0
+                      ? "expired"
+                      : contract.status;
+
+                  const attentionContracts = contracts
+                    .filter((contract) =>
+                      actualStatus(contract) === "expired" ||
+                      actualStatus(contract) === "upcoming"
+                    )
+                    .sort((a, b) => {
+                      const aStatus = actualStatus(a);
+                      const bStatus = actualStatus(b);
+                      if (aStatus !== bStatus) {
+                        return aStatus === "expired" ? -1 : 1;
+                      }
+                      return a.end_date.localeCompare(b.end_date);
+                    });
+
+                  return (
+                    <div className="space-y-3 p-4">
+                      <p className="dashboard-muted text-xs font-semibold">
+                        {tr("Items that may need your follow-up")}
+                      </p>
+                      {attentionContracts.length > 0 ? (
+                        <div className="divide-y dashboard-divider border-t dashboard-divider">
+                          {attentionContracts.slice(0, 3).map((contract) => {
+                            const status = actualStatus(contract);
+
+                            return (
+                              <Link
+                                key={contract.id}
+                                to={`/contracts/${contract.id}`}
+                                className="dashboard-row flex min-w-0 items-center justify-between gap-3 px-1 py-3"
+                              >
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <span className="dashboard-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+                                    <FileText className="h-4 w-4" aria-hidden="true" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-bold">
+                                      {contract.tenant_name}
+                                    </p>
+                                    <p className="dashboard-muted mt-0.5 truncate text-[11px]">
+                                      {contract.property_name}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="shrink-0 text-end">
+                                  <span className="block text-[11px] font-bold">
+                                    {tr(status === "expired" ? "Expired" : "Upcoming")}
+                                  </span>
+                                  <span className="dashboard-muted mt-0.5 block text-[10px]">
+                                    {upcomingDate(
+                                      (status === "expired"
+                                        ? contract.end_date
+                                        : contract.start_date).slice(0, 10)
+                                    )}
+                                  </span>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 border-t dashboard-divider px-1 pt-3">
+                          <CheckCircle2 className="h-5 w-5 shrink-0 dashboard-positive" />
+                          <p className="text-xs font-semibold">
+                            {tr("No contracts need attention")}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </section>
+            )}
+
 
             {/* Recent activity */}
             {(can("properties") || can("units") || can("tenants") ||

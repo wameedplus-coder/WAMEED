@@ -14,6 +14,7 @@ from app.schemas.real_estate import (
     TierBreakdown,  # تم إضافة الاستيراد المفقود لحل مشكلة Pylance
 )
 from app.services.real_estate_service import RealEstateService
+from app.location_directory import search_locations
 
 # استيراد النماذج (Models) لمنع خطأ Pylance "is not defined"
 from app.models.real_estate import Tenant, Meter, Contract, ContractStatus, Property, RentPayment, PropertyExpense
@@ -33,6 +34,35 @@ from sqlalchemy.exc import IntegrityError
 from app.permissions import require_business_permission
 
 router = APIRouter(prefix="/api/real-estate", tags=["Real Estate"], dependencies=[Depends(require_business_permission)])
+
+
+@router.get("/properties/locations/regions")
+def search_location_regions(
+    q: str = Query("", max_length=100),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(80, ge=1, le=100),
+):
+    return search_locations("regions", q, limit=limit, skip=skip)
+
+
+@router.get("/properties/locations/cities")
+def search_location_cities(
+    region_id: int = Query(..., gt=0),
+    q: str = Query("", max_length=100),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(80, ge=1, le=100),
+):
+    return search_locations("cities", q, region_id, limit=limit, skip=skip)
+
+
+@router.get("/properties/locations/districts")
+def search_location_districts(
+    city_id: int = Query(..., gt=0),
+    q: str = Query("", max_length=100),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(80, ge=1, le=100),
+):
+    return search_locations("districts", q, city_id, limit=limit, skip=skip)
 
 
 def account_query(db: Session, model, user: User):
@@ -427,8 +457,15 @@ def dashboard_summary(db: Session = Depends(get_db), current_user: User = Depend
     expenses_this_month = [e for e in expenses.all() if today().replace(day=1) <= local_day(e.spent_at) <= today()]
     if not all(allowed(db,current_user,r) for r in ("properties","tenants","contracts","meters","payments","expenses")):
         raise HTTPException(403,'You do not have permission to view the full dashboard. Use your permitted sections.')
-    occupied_units = len({c.unit_id for c in active if c.unit_id in unit_ids})
-    maintenance_units = sum(1 for unit in units if unit.id in unit_ids and unit.status == "maintenance")
+    occupied_unit_ids = {c.unit_id for c in active if c.unit_id in unit_ids}
+    occupied_units = len(occupied_unit_ids)
+    maintenance_units = sum(
+        1
+        for unit in units
+        if unit.id in unit_ids
+        and unit.id not in occupied_unit_ids
+        and unit.status == "maintenance"
+    )
     vacant_units = max(0, len(unit_ids) - occupied_units - maintenance_units)
     apartment_properties = sum(1 for prop in properties if getattr(prop.property_type, "value", prop.property_type) == "apartment")
 

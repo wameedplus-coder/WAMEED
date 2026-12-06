@@ -12,6 +12,25 @@ export type User = {
   last_login_at?: string | null;
   is_superuser?: boolean;
 };
+export type DeviceLoginChallenge = {
+  requires_device_confirmation: true;
+  challenge_token: string;
+  device: {
+    device_name?: string | null;
+    browser?: string | null;
+    last_seen_at?: string | null;
+  };
+};
+
+export type LoginResult = AuthResponse | DeviceLoginChallenge;
+
+export function isDeviceLoginChallenge(
+  result: LoginResult,
+): result is DeviceLoginChallenge {
+  return "requires_device_confirmation" in result &&
+    result.requires_device_confirmation === true;
+}
+
 export type AuthResponse = {
   access_token: string;
   token_type: string;
@@ -49,23 +68,67 @@ async login(
   email: string,
   password: string,
   rememberMe = false,
-): Promise<AuthResponse> {
-  const response = await apiClient.post<AuthResponse>("/api/auth/login", {
-    email,
-    password,
-    remember_me: rememberMe,
-  });
+): Promise<LoginResult> {
+  let response: LoginResult;
 
+  try {
+    response = await apiClient.post<LoginResult>("/api/auth/login", {
+      email,
+      password,
+      remember_me: rememberMe,
+    });
+  } catch (error: any) {
+    const data = error?.response?.data;
+    if (
+      error?.response?.status === 409 &&
+      data?.requires_device_confirmation === true &&
+      typeof data?.challenge_token === "string" &&
+      data?.device
+    ) {
+      return data as DeviceLoginChallenge;
+    }
+    throw error;
+  }
+
+  if (isDeviceLoginChallenge(response)) {
+    return response;
+  }
+
+  this.storeAuthResponse(response, rememberMe);
+  return response;
+},
+
+storeAuthResponse(response: AuthResponse, rememberMe = false): void {
   clearAuthSession();
 
   const storage = rememberMe ? localStorage : sessionStorage;
-
   storage.setItem("accessToken", response.access_token);
   storage.setItem("access_token", response.access_token);
   storage.setItem("currentUser", JSON.stringify(response.user));
+},
 
+async confirmDeviceLogin(
+  challengeToken: string,
+  password: string,
+  rememberMe = false,
+): Promise<AuthResponse> {
+  const response = await apiClient.post<AuthResponse>(
+    "/api/auth/login/device/confirm",
+    {
+      challenge_token: challengeToken,
+      password,
+    },
+  );
+
+  this.storeAuthResponse(response, rememberMe);
   return response;
-  },
+},
+
+async cancelDeviceLogin(challengeToken: string): Promise<void> {
+  await apiClient.post("/api/auth/login/device/cancel", {
+    challenge_token: challengeToken,
+  });
+},
 
   async me(): Promise<User> {
     const user = await apiClient.get<User>("/api/auth/me");
@@ -78,7 +141,11 @@ async login(
     phone?: string;
   }): Promise<AuthResponse> {
     await apiClient.post<User>("/api/auth/register", userData);
-    return this.login(userData.email, userData.password);
+    const result = await this.login(userData.email, userData.password);
+    if (isDeviceLoginChallenge(result)) {
+      throw new Error("Registration completed, but sign-in requires device confirmation.");
+    }
+    return result;
   },
   async forgotPassword(email: string): Promise<any> {
     return apiClient.post("/api/auth/forgot-password", { email });

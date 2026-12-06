@@ -140,13 +140,39 @@ export default function CashTrend({ revision }: { revision: number }) {
       : left + (index / (points.length - 1)) * (right - left);
   const y = (value: number) =>
     bottom - (value / max) * (bottom - top);
-  const line = (key: "collections" | "expenses") =>
-    points
-      .map(
-        (point, index) =>
-          `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(point[key]).toFixed(1)}`,
-      )
-      .join(" ");
+  const smoothPath = (key: "collections" | "expenses") => {
+    const coords = points.map((point, index) => ({
+      x: x(index),
+      y: y(point[key]),
+    }));
+
+    if (coords.length === 0) return "";
+    if (coords.length === 1) {
+      return `M${coords[0].x},${coords[0].y}`;
+    }
+
+    return coords.reduce((path, current, index) => {
+      if (index === 0) {
+        return `M${current.x.toFixed(2)},${current.y.toFixed(2)}`;
+      }
+
+      const previous = coords[index - 1];
+      const beforePrevious = coords[Math.max(0, index - 2)];
+      const next = coords[Math.min(coords.length - 1, index + 1)];
+
+      const cp1x = previous.x + (current.x - beforePrevious.x) / 6;
+      const cp1y = previous.y + (current.y - beforePrevious.y) / 6;
+      const cp2x = current.x - (next.x - previous.x) / 6;
+      const cp2y = current.y - (next.y - previous.y) / 6;
+
+      return `${path} C${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${current.x.toFixed(2)},${current.y.toFixed(2)}`;
+    }, "");
+  };
+
+  const areaPath = (key: "collections" | "expenses") => {
+    if (!points.length) return "";
+    return `${smoothPath(key)} L${x(points.length - 1)},${bottom} L${x(0)},${bottom} Z`;
+  };
 
 
   return (
@@ -240,6 +266,17 @@ export default function CashTrend({ revision }: { revision: number }) {
             className="h-auto w-full overflow-visible"
             onMouseLeave={() => setHoveredIndex(null)}
           >
+            <defs>
+              <linearGradient id="cash-collections-gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--wameed-collections)" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="var(--wameed-collections)" stopOpacity="0.01" />
+              </linearGradient>
+              <linearGradient id="cash-expenses-gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--wameed-expenses)" stopOpacity="0.13" />
+                <stop offset="100%" stopColor="var(--wameed-expenses)" stopOpacity="0.005" />
+              </linearGradient>
+            </defs>
+
             {[0, 1, 2, 3].map((step) => {
               const gy = top + (step / 3) * (bottom - top);
               return (
@@ -250,63 +287,117 @@ export default function CashTrend({ revision }: { revision: number }) {
                   y1={gy}
                   y2={gy}
                   stroke="currentColor"
-                  opacity="0.12"
-                  strokeDasharray="4 5"
+                  opacity="0.075"
+                  strokeDasharray="3 7"
                 />
               );
             })}
+
+            <path d={areaPath("collections")} fill="url(#cash-collections-gradient)" />
+            <path d={areaPath("expenses")} fill="url(#cash-expenses-gradient)" />
+
             <path
-              d={line("collections")}
+              d={smoothPath("collections")}
               fill="none"
               stroke="var(--wameed-collections)"
-              strokeWidth="3.5"
+              strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
             />
             <path
-              d={line("expenses")}
+              d={smoothPath("expenses")}
               fill="none"
               stroke="var(--wameed-expenses)"
-              strokeWidth="3.5"
+              strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
             />
-            {points.map((point, index) => (
-              <g key={`${point.label}-${index}`}>
-                <circle cx={x(index)} cy={y(point.collections)} r="3.5" fill="var(--wameed-collections)" />
-                <circle cx={x(index)} cy={y(point.expenses)} r="3.5" fill="var(--wameed-expenses)" />
-                <circle
-                  cx={x(index)} cy={y(point.collections)} r="12"
-                  fill="transparent" className="cursor-crosshair"
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  onFocus={() => setHoveredIndex(index)}
-                  onClick={() => setHoveredIndex(index)}
-                  tabIndex={0} role="button"
-                  aria-label={point.detailLabel}
-                />
-                <circle
-                  cx={x(index)} cy={y(point.expenses)} r="12"
-                  fill="transparent" className="cursor-crosshair"
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  onFocus={() => setHoveredIndex(index)}
-                  onClick={() => setHoveredIndex(index)}
-                  tabIndex={0} role="button"
-                  aria-label={point.detailLabel}
-                />
-              </g>
-            ))}
+
+            {hoveredIndex !== null && points[hoveredIndex] && (
+              <line
+                x1={x(hoveredIndex)}
+                x2={x(hoveredIndex)}
+                y1={top}
+                y2={bottom}
+                stroke="currentColor"
+                opacity="0.2"
+                strokeDasharray="3 5"
+              />
+            )}
+
+            {points.map((point, index) => {
+              const active = hoveredIndex === index;
+              return (
+                <g key={`${point.label}-${index}`}>
+                  {active && (
+                    <>
+                      <circle
+                        cx={x(index)}
+                        cy={y(point.collections)}
+                        r="7"
+                        fill="var(--wameed-surface)"
+                        stroke="var(--wameed-collections)"
+                        strokeWidth="2.5"
+                      />
+                      <circle
+                        cx={x(index)}
+                        cy={y(point.expenses)}
+                        r="7"
+                        fill="var(--wameed-surface)"
+                        stroke="var(--wameed-expenses)"
+                        strokeWidth="2.5"
+                      />
+                    </>
+                  )}
+
+                  <circle
+                    cx={x(index)}
+                    cy={y(point.collections)}
+                    r={active ? 3 : 1.8}
+                    fill="var(--wameed-collections)"
+                    opacity={active ? 1 : 0.65}
+                  />
+                  <circle
+                    cx={x(index)}
+                    cy={y(point.expenses)}
+                    r={active ? 3 : 1.8}
+                    fill="var(--wameed-expenses)"
+                    opacity={active ? 1 : 0.65}
+                  />
+
+                  <rect
+                    x={x(index) - Math.max(12, (right - left) / Math.max(points.length, 1) / 2)}
+                    y={top}
+                    width={Math.max(24, (right - left) / Math.max(points.length, 1))}
+                    height={bottom - top}
+                    fill="transparent"
+                    className="cursor-crosshair"
+                    onMouseEnter={() => setHoveredIndex(index)}
+                    onFocus={() => setHoveredIndex(index)}
+                    onBlur={() => setHoveredIndex(null)}
+                    onClick={() => setHoveredIndex(index)}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${point.detailLabel}: ${tr("Collections")} ${money(point.collections)}, ${tr("Expenses")} ${money(point.expenses)}`}
+                  />
+                </g>
+              );
+            })}
+
             {hoveredIndex !== null && points[hoveredIndex] && (() => {
               const point = points[hoveredIndex];
-              const tooltipWidth = 115;
-              const tooltipHeight = 48;
+              const tooltipWidth = 280;
+              const tooltipHeight = 124;
               const pointY = Math.min(y(point.collections), y(point.expenses));
               const tooltipX = Math.max(
-                4,
-                Math.min(x(hoveredIndex) - tooltipWidth / 2, width - tooltipWidth - 4)
+                5,
+                Math.min(x(hoveredIndex) - tooltipWidth / 2, width - tooltipWidth - 5)
               );
               const tooltipY = Math.max(
-                3,
-                Math.min(pointY - tooltipHeight - 9, height - tooltipHeight - 3)
+                4,
+                Math.min(pointY - tooltipHeight - 12, height - tooltipHeight - 30)
               );
 
               return (
@@ -322,33 +413,53 @@ export default function CashTrend({ revision }: { revision: number }) {
                       background: "var(--wameed-surface)",
                       color: "var(--wameed-text)",
                       border: "1px solid var(--wameed-border)",
-                      borderRadius: "7px",
-                      padding: "2px 3px",
-                      fontSize: "10px",
-                      lineHeight: 1.15,
+                      borderRadius: "16px",
+                      padding: "13px 16px",
+                      fontSize: "13px",
+                      lineHeight: 1.8,
                       direction: "rtl",
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+                      boxShadow: "0 12px 32px rgba(15, 35, 60, 0.20), 0 2px 8px rgba(15, 35, 60, 0.08)",
                       width: "100%",
                       height: "100%",
                       boxSizing: "border-box",
                     }}
                   >
                     <div style={{
-                      fontWeight: 700,
-                      marginBottom: "0px",
+                      fontWeight: 800,
+                      fontSize: "14px",
+                      marginBottom: "9px",
+                      paddingBottom: "7px",
+                      borderBottom: "1px solid var(--wameed-border)",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                     }}>
                       {point.detailLabel}
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                      <span style={{ color: "var(--wameed-collections)" }}>{tr("Collections")}</span>
-                      <strong>{money(point.collections)}</strong>
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                      marginBottom: "5px",
+                    }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: "7px", color: "var(--wameed-collections)", fontWeight: 600 }}>
+                        <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--wameed-collections)", flexShrink: 0 }} />
+                        {tr("Collections")}
+                      </span>
+                      <strong style={{ fontSize: "14px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{money(point.collections)}</strong>
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                      <span style={{ color: "var(--wameed-expenses)" }}>{tr("Expenses")}</span>
-                      <strong>{money(point.expenses)}</strong>
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                    }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: "7px", color: "var(--wameed-expenses)", fontWeight: 600 }}>
+                        <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--wameed-expenses)", flexShrink: 0 }} />
+                        {tr("Expenses")}
+                      </span>
+                      <strong style={{ fontSize: "14px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{money(point.expenses)}</strong>
                     </div>
                   </div>
                 </foreignObject>

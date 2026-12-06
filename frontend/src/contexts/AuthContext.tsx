@@ -10,6 +10,8 @@ import {
   clearAuthSession,
   getAccessToken,
   type User,
+  type LoginResult,
+  isDeviceLoginChallenge,
 } from "../services/authService";
 // 2. واجهة السياق
 interface AuthContextType {
@@ -18,7 +20,13 @@ interface AuthContextType {
     email: string,
     password: string,
     rememberMe?: boolean,
+  ) => Promise<LoginResult>;
+  confirmDeviceLogin: (
+    challengeToken: string,
+    password: string,
+    rememberMe?: boolean,
   ) => Promise<void>;
+  cancelDeviceLogin: (challengeToken: string) => Promise<void>;
   register: (
     email: string,
     username: string,
@@ -55,8 +63,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const login = async (email: string, password: string, rememberMe = false) => {
     const response = await authService.login(email, password, rememberMe);
+    if (!isDeviceLoginChallenge(response)) {
+      setUser(response.user);
+    }
+    return response;
+  };
+  const confirmDeviceLogin = async (
+    challengeToken: string,
+    password: string,
+    rememberMe = false,
+  ) => {
+    const response = await authService.confirmDeviceLogin(
+      challengeToken,
+      password,
+      rememberMe,
+    );
     setUser(response.user);
   };
+
+  const cancelDeviceLogin = async (challengeToken: string) => {
+    await authService.cancelDeviceLogin(challengeToken);
+  };
+
   const register = async (
     email: string,
     username: string,
@@ -80,6 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         login,
+        confirmDeviceLogin,
+        cancelDeviceLogin,
         register,
         logout,
         isAuthenticated: !!user && authService.isAuthenticated(),

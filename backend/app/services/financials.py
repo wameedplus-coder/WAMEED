@@ -58,9 +58,25 @@ def dues_for(c):
         result.append({'date':begin,'amount':cash(rounded(amount))})
     return result
 
+def payment_totals_by_contract(payments, as_of=None):
+    """Aggregate posted collections once when calculating dues for many contracts."""
+    totals_by_contract = {}
+    for payment in payments:
+        if as_of is not None and local_day(payment.paid_at) > as_of:
+            continue
+        totals_by_contract[payment.contract_id] = (
+            totals_by_contract.get(payment.contract_id, Decimal(0))
+            + cash(payment.amount)
+        )
+    return totals_by_contract
+
+
 def outstanding(c, payments, as_of=None):
     as_of=as_of or today()
-    paid=sum((cash(p.amount) for p in payments if p.contract_id==c.id and local_day(p.paid_at)<=as_of),Decimal(0))
+    if isinstance(payments, dict):
+        paid = cash(payments.get(c.id, 0))
+    else:
+        paid=sum((cash(p.amount) for p in payments if p.contract_id==c.id and local_day(p.paid_at)<=as_of),Decimal(0))
     result=[]
     for due in dues_for(c):
         allocated=min(paid,due['amount']);paid-=allocated

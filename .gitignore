@@ -97,3 +97,15 @@ Wameed_Full_Audit_*.txt
 
 # Local Python 3.12 test environment
 .venv-py312/
+
+# Timestamped backup files
+*.bak.*
+*.backup.*
+*.before_*
+*.broken.*
+
+# Temporary location repair scripts
+wamid_*_fix.py
+
+# Android local SDK configuration
+local.properties

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Bell,
@@ -12,6 +12,9 @@ import {
 import { useLanguage } from "../contexts/LanguageContext";
 import { tr, direction, numberLocale } from "../i18n/runtime";
 import { platform } from "../services/platform";
+import Pagination from "../components/platform/Pagination";
+import type { PageSize } from "../components/platform/Pagination";
+import FilterChipBar from "../components/platform/FilterChipBar";
 import {
   PageHead,
   Loading,
@@ -46,6 +49,8 @@ const groupFor = (type: string) =>
   Object.keys(groups).find((g) => groups[g].includes(type)) || "";
 export default function Alerts() {
   useLanguage();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(20);
   const navigate = useNavigate();
   const { data, error, loading, refresh } = useData(
     platform.followUpAlerts,
@@ -56,7 +61,7 @@ export default function Alerts() {
     window.addEventListener("wameed:alerts-updated", onAlertsUpdated);
     return () => window.removeEventListener("wameed:alerts-updated", onAlertsUpdated);
   }, [refresh]);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const group = Object.keys(groups).includes(params.get("category") || "")
     ? params.get("category")!
     : "all";
@@ -70,7 +75,7 @@ export default function Alerts() {
   const items: Alert[] = useMemo(
     () =>
       (data?.items || []).filter(
-        (a: Alert) => supported.has(a.type) && !a.is_read,
+        (a: Alert) => supported.has(a.type),
       ),
     [data],
   );
@@ -97,6 +102,8 @@ export default function Alerts() {
         (a.date || "9999").localeCompare(b.date || "9999") ||
         a.id.localeCompare(b.id),
     );
+  useEffect(() => setPage(1), [group, period, property, query]);
+  const visiblePage = visible.slice((page - 1) * pageSize, page * pageSize);
   const count = (category: string) =>
     items.filter((a) => category === "all" || groupFor(a.type) === category)
       .length;
@@ -134,34 +141,23 @@ export default function Alerts() {
                 "Payment alerts cover the next 7 days, contracts the next 30 days, and maintenance the next 7 days. Overdue records remain visible until resolved.",
               )}
             </p>
-            <div
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
-              role="group"
-              aria-label={tr("Alert categories")}
-            >
-              {(
-                [
-                  ["all", "All alerts", Bell],
-                  ["payments", "Payment follow-up", CalendarClock],
-                  ["contracts", "Contract follow-up", FileClock],
-                  ["maintenance", "Maintenance follow-up", Wrench],
-                  ["meters", "Meter reading needs attention", Gauge],
-                ] as const
-              ).map(([key, label, Icon]) => (
-                <div
-                  key={key}
-                  className="panel quiet-category min-w-0 p-3 text-start"
-                >
-                  <span className="flex items-center gap-2 text-sm font-bold">
-                    <Icon size={18} className="shrink-0" />
-                    {tr(label)}
-                  </span>
-                  <strong className="block text-lg">
-                    {count(key).toLocaleString(numberLocale())}
-                  </strong>
-                </div>
-              ))}
-            </div>
+            <FilterChipBar
+              label={tr("Alert categories")}
+              value={group}
+              options={[
+                { value: "all", label: tr("All alerts"), count: count("all"), icon: Bell },
+                { value: "payments", label: tr("Payment follow-up"), count: count("payments"), icon: CalendarClock, tone: "occupied" as const },
+                { value: "contracts", label: tr("Contract follow-up"), count: count("contracts"), icon: FileClock, tone: "maintenance" as const },
+                { value: "maintenance", label: tr("Maintenance follow-up"), count: count("maintenance"), icon: Wrench, tone: "maintenance" as const },
+                { value: "meters", label: tr("Meter reading needs attention"), count: count("meters"), icon: Gauge, tone: "occupied" as const },
+              ]}
+              onChange={(value) => {
+                const next = new URLSearchParams(params);
+                if (value === "all") next.delete("category");
+                else next.set("category", value);
+                setParams(next, { replace: true });
+              }}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p role="status" className="text-sm muted">
                 {tr("Matching alerts")}:{" "}
@@ -170,7 +166,7 @@ export default function Alerts() {
             </div>
             {visible.length ? (
               <ul className="space-y-3">
-                {visible.map((a) => (
+                {visiblePage.map((a) => (
                   <li key={a.id}>
                     <Link
                       to={a.href}
@@ -263,6 +259,19 @@ export default function Alerts() {
         <button className="btn" onClick={refresh}>
           {tr("Retry")}
         </button>
+      )}
+      {!loading && !error && visible.length > 0 && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={visible.length}
+          loading={loading}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       )}
     </section>
   );

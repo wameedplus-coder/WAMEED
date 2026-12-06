@@ -1,5 +1,6 @@
 
 import axios, { AxiosInstance, AxiosError } from "axios";
+import { Capacitor } from "@capacitor/core";
 import { ErrorResponse } from "../types";
 import { tr } from "../i18n/runtime";
 
@@ -7,7 +8,22 @@ import { tr } from "../i18n/runtime";
 // Set VITE_API_URL only when deploying the frontend separately from the API.
 const API_BASE_URL = import.meta.env.DEV
   ? ""
-  : import.meta.env.VITE_API_URL || "";
+  : Capacitor.isNativePlatform()
+    ? "https://wameedplus.onrender.com"
+    : import.meta.env.VITE_API_URL || "";
+
+const DEVICE_ID_KEY = "wameed-device-id";
+
+function getOrCreateDeviceId(): string {
+  let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  }
+
+  return deviceId;
+}
 
 class ApiClient {
   private client: AxiosInstance;
@@ -29,6 +45,8 @@ const token =
   localStorage.getItem("access_token");      if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
+
+      config.headers["X-Device-ID"] = getOrCreateDeviceId();
 
       return config;
     });

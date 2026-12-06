@@ -12,9 +12,10 @@ from app.models.user import User, AuditLog, AlertReadState
 from app.models.real_estate import Property, Tenant, Contract, Meter, MeterReading, RentPayment, PropertyExpense, ContractStatus
 from app.models.operations import Unit, MaintenanceRequest, Attachment
 from app.permissions import ensure, allowed
-from app.services.financials import scope, today, local_day, month_add, period, portfolio, totals, outstanding, contract_live, rounded, RIYADH
+from app.services.financials import scope, today, local_day, month_add, period, portfolio, totals, outstanding, payment_totals_by_contract, contract_live, rounded, RIYADH
 from app.services.exports import xlsx
 from app.locales import label
+from app.schemas.real_estate import PropertyCreate
 
 router=APIRouter(prefix='/api/real-estate')
 UserDep=Depends(get_current_active_user)
@@ -432,8 +433,9 @@ def calendar_events(
                 .all()
                 if contract_ids else []
             )
+            paid_by_contract = payment_totals_by_contract(payments, as_of=today())
             for contract in contracts:
-                for due in outstanding(contract, payments):
+                for due in outstanding(contract, paid_by_contract):
                     due_date = date.fromisoformat(due['due_date'])
                     if not start <= due_date <= end:
                         continue
@@ -514,6 +516,7 @@ def alerts(db=DB,user=UserDep):
     if allowed(db,user,'contracts'):
         cs=scope(db,Contract,user).all()
         ps=scope(db,RentPayment,user).all() if allowed(db,user,'payments') else None
+        paid_by_contract = payment_totals_by_contract(ps, as_of=now) if ps is not None else None
         by_id={c.id:c for c in cs};renewed=set()
         for fresh in cs:
             marker=(fresh.notes or '').removeprefix('Renewal of contract #')
@@ -527,7 +530,7 @@ def alerts(db=DB,user=UserDep):
             if c.id not in renewed and c.status==ContractStatus.ACTIVE and now<=end<=now+timedelta(days=30):add('expiring','Contract expiring soon',name,f'/contracts/{c.id}',end,property_id=c.property_id,property_name=c.property.name if c.property else '',record_id=c.id)
             if c.id not in renewed and c.status in (ContractStatus.ACTIVE,ContractStatus.EXPIRED) and end<now:add('renewal','Contract renewal needs review',name,f'/contracts/{c.id}',end,property_id=c.property_id,property_name=c.property.name if c.property else '',record_id=c.id)
             if ps is not None:
-                for due in outstanding(c, ps, as_of=now):
+                for due in outstanding(c, paid_by_contract, as_of=now):
                     when=date.fromisoformat(due['due_date'])
                     if when<now:add('overdue','Overdue contractual rent',name,due['href'],when,due['outstanding'],property_id=c.property_id,property_name=c.property.name if c.property else '',record_id=c.id)
                     elif when<=now+timedelta(days=7):add('due','Payment due within 7 days',name,due['href'],when,due['outstanding'],property_id=c.property_id,property_name=c.property.name if c.property else '',record_id=c.id)
@@ -681,6 +684,30 @@ class UnitData(BaseModel):
     description:Optional[str]=Field(None,max_length=3000)
     status:Literal['available','maintenance']='available'
 
+class BulkUnitsData(BaseModel):
+    units: list[UnitData] = Field(min_length=1, max_length=2000)
+
+class PropertySetupData(BaseModel):
+    property: PropertyCreate
+    units: list[UnitData] = Field(default_factory=list, max_length=10000)
+
+@router.post('/property-setup',status_code=201)
+def create_property_setup(data:PropertySetupData,db=DB,user=UserDep):
+    ensure(db,user,'properties','create')
+    numbers=[unit.number for unit in data.units]
+    if len(numbers)!=len(set(numbers)):
+        raise HTTPException(409,'Unit numbers must be unique within this building.')
+    p=Property(**data.property.model_dump(),customer_account_id=user.customer_account_id)
+    db.add(p);db.flush()
+    units=[Unit(**unit.model_dump(),property_id=p.id,customer_account_id=user.customer_account_id) for unit in data.units]
+    db.add_all(units)
+    p.total_units=max(p.total_units or 0,len(units))
+    audit(db,user,'property.create','property',p.id)
+    if units:
+        audit(db,user,'unit.bulk_create','property',p.id)
+    commit(db)
+    return {'id':p.id,'name':p.name,'units_created':len(units)}
+
 @router.post('/properties/{id}/units',status_code=201)
 def create_unit(id:int,data:UnitData,db=DB,user=UserDep):
     ensure(db,user,'properties','create');p=get(db,Property,id,user)
@@ -689,6 +716,78 @@ def create_unit(id:int,data:UnitData,db=DB,user=UserDep):
     u=Unit(**data.model_dump(),property_id=p.id,customer_account_id=user.customer_account_id);db.add(u);db.flush()
     count=scope(db,Unit,user).filter(Unit.property_id==p.id).count();p.total_units=max(p.total_units or 0,count)
     audit(db,user,'unit.create','unit',u.id);commit(db);return unit_view(db,u,user)
+
+@router.post('/properties/{id}/units/bulk',status_code=201)
+def create_units_bulk(id:int,data:BulkUnitsData,db=DB,user=UserDep):
+    ensure(db,user,'properties','create');p=get(db,Property,id,user)
+    if p.archived_at:raise HTTPException(409,'Restore the property before adding new records.')
+    numbers=[unit.number for unit in data.units]
+    if len(numbers)!=len(set(numbers)):
+        raise HTTPException(409,'Unit numbers must be unique within this batch.')
+    existing=set()
+    for start in range(0,len(numbers),500):
+        chunk=numbers[start:start+500]
+        existing.update(row[0] for row in scope(db,Unit,user,include_archived=True).filter(Unit.property_id==p.id,Unit.number.in_(chunk)).with_entities(Unit.number).all())
+    if existing:
+        raise HTTPException(409,'One or more unit numbers are already registered for this property.')
+    created=[Unit(**unit.model_dump(),property_id=p.id,customer_account_id=user.customer_account_id) for unit in data.units]
+    db.add_all(created);db.flush()
+    count=scope(db,Unit,user).filter(Unit.property_id==p.id).count()
+    p.total_units=max(p.total_units or 0,count)
+    audit(db,user,'unit.bulk_create','property',p.id);commit(db)
+    return {'created':len(created),'property_id':p.id,'total_units':count}
+
+@router.get('/property-unit-summaries')
+def property_unit_summaries(db=DB,user=UserDep):
+    ensure(db,user,'properties')
+    # Count registered units in SQL; a correlated active-contract check avoids
+    # loading each unit and its contracts into Python for the portfolio view.
+    current_day=today()
+    day_start_utc=datetime.combine(current_day,time.min,tzinfo=RIYADH).astimezone(timezone.utc)
+    next_day_utc=datetime.combine(current_day+timedelta(days=1),time.min,tzinfo=RIYADH).astimezone(timezone.utc)
+    live_contract=exists().where(
+        Contract.unit_id==Unit.id,
+        Contract.customer_account_id==user.customer_account_id,
+        Contract.status==ContractStatus.ACTIVE,
+        Contract.start_date<next_day_utc,
+        Contract.end_date>=day_start_utc,
+    )
+    rows=(db.query(
+        Unit.property_id,
+        func.count(Unit.id).label('total'),
+        func.sum(case((live_contract,1),else_=0)).label('occupied'),
+        func.sum(case((and_(~live_contract,Unit.status=='available'),1),else_=0)).label('available'),
+        func.sum(case((and_(~live_contract,Unit.status=='maintenance'),1),else_=0)).label('maintenance'),
+    ).join(Property,Property.id==Unit.property_id)
+      .filter(Unit.customer_account_id==user.customer_account_id,Unit.archived_at.is_(None),Property.archived_at.is_(None))
+      .group_by(Unit.property_id).all())
+    return [{'property_id':r.property_id,'total':r.total or 0,'occupied':r.occupied or 0,'available':r.available or 0,'maintenance':r.maintenance or 0} for r in rows]
+
+@router.get('/properties/{id}/unit-floors')
+def property_unit_floors(id:int,db=DB,user=UserDep):
+    ensure(db,user,'properties');p=get(db,Property,id,user)
+    current_day=today()
+    day_start_utc=datetime.combine(current_day,time.min,tzinfo=RIYADH).astimezone(timezone.utc)
+    next_day_utc=datetime.combine(current_day+timedelta(days=1),time.min,tzinfo=RIYADH).astimezone(timezone.utc)
+    live_contract=exists().where(
+        Contract.unit_id==Unit.id,
+        Contract.customer_account_id==user.customer_account_id,
+        Contract.status==ContractStatus.ACTIVE,
+        Contract.start_date<next_day_utc,
+        Contract.end_date>=day_start_utc,
+    )
+    rows=(scope(db,Unit,user)
+      .filter(Unit.property_id==p.id)
+      .with_entities(
+        Unit.floor.label('floor'),
+        func.count(Unit.id).label('total'),
+        func.sum(case((live_contract,1),else_=0)).label('occupied'),
+        func.sum(case((and_(~live_contract,Unit.status=='available'),1),else_=0)).label('available'),
+        func.sum(case((and_(~live_contract,Unit.status=='maintenance'),1),else_=0)).label('maintenance'),
+      ).group_by(Unit.floor).all())
+    floors=[{'floor':row.floor or '', 'total':row.total or 0, 'occupied':row.occupied or 0, 'available':row.available or 0, 'maintenance':row.maintenance or 0} for row in rows]
+    floors.sort(key=lambda row:(0,int(row['floor'])) if row['floor'].lstrip('-').isdigit() else (1,row['floor'].casefold()))
+    return {'property_id':p.id,'property_name':p.name,'property_type':p.property_type.value,'floors':floors}
 
 @router.get('/units')
 def list_units(
@@ -721,6 +820,7 @@ def list_units_page(
     limit: int = Query(50, ge=1, le=100),
     status: Optional[str] = Query(None),
     property_id: Optional[int] = Query(None, gt=0),
+    floor: Optional[str] = Query(None, max_length=50),
     q: Optional[str] = Query(None, max_length=100),
     archived_only: bool = Query(False),
     db=DB,
@@ -768,6 +868,9 @@ def list_units_page(
 
     if property_id is not None:
         base = base.filter(Unit.property_id == property_id)
+
+    if floor is not None:
+        base = base.filter(Unit.floor == floor)
 
     term = (q or '').strip()
     if term:
@@ -1150,8 +1253,9 @@ def report(kind:ReportKind='monthly',preset:Preset='6',start:Optional[date]=None
         rows=[{'id':p.id,'date':local_day(p.paid_at).isoformat(),'property':p.contract.property.name if p.contract and p.contract.property else '', 'tenant':p.contract.tenant.name if p.contract and p.contract.tenant else '', 'contract':p.contract_id,'amount':p.amount,'reference':p.transaction_code or ''} for p in ps if first<=local_day(p.paid_at)<=last]
     elif kind=='overdue':
         columns=['date','property','tenant','contract','amount','outstanding']
+        paid_by_contract=payment_totals_by_contract(ps, as_of=today())
         for c in cs:
-            for due in outstanding(c,ps):
+            for due in outstanding(c,paid_by_contract):
                 if due['overdue'] and first<=date.fromisoformat(due['due_date'])<=last:rows.append({'date':due['due_date'],'property':due['property'],'tenant':due['tenant'],'contract':c.id,'amount':due['amount'],'outstanding':due['outstanding']})
     elif kind=='contracts':
         columns=['contract','property','tenant','start','end','status','amount']

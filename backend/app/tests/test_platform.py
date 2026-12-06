@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 import pytest
 from app.models.real_estate import Property,Contract,Tenant,RentPayment,PropertyExpense
 from app.models.operations import Unit, MaintenanceRequest
-from app.models.user import RolePolicy
+from app.models.user import User, RolePolicy
 from app.tests.test_saas import make,headers
 from app.services.financials import dues_for,outstanding,revenue,month_add
 
@@ -61,6 +61,51 @@ def test_unit_links_and_cross_account_protection(client,db,estate):
     assert any(x['type']=='Tenant' for x in hits)
     hits=client.get('/api/real-estate/search?q=512345',headers=h).json()['items'];assert len(hits)==1
     assert client.put(f'/api/real-estate/units/{uid}',headers=h,json={'number':'A-101','status':'maintenance'}).status_code==409
+
+def test_bulk_units_and_portfolio_summaries_are_scoped(client,db,estate):
+    _,p,t,c,h,other=estate
+    c.start_date=datetime(2026,1,14);c.end_date=datetime(2026,2,14)
+    result=client.post(f'/api/real-estate/properties/{p.id}/units/bulk',headers=h,json={'units':[
+        {'number':'01-001','floor':'1','status':'available'},
+        {'number':'01-002','floor':'1','status':'maintenance'},
+    ]})
+    assert result.status_code==201,result.text
+    assert result.json()['created']==2
+    first,second=db.query(Unit).filter(Unit.property_id==p.id).order_by(Unit.number).all()
+    c.unit_id=first.id;db.commit()
+    summaries=client.get('/api/real-estate/property-unit-summaries',headers=h)
+    assert summaries.status_code==200
+    row=next(item for item in summaries.json() if item['property_id']==p.id)
+    assert row=={'property_id':p.id,'total':2,'occupied':1,'available':0,'maintenance':1}
+    floors=client.get(f'/api/real-estate/properties/{p.id}/unit-floors',headers=h)
+    assert floors.status_code==200,floors.text
+    assert floors.json()['floors']==[{'floor':'1','total':2,'occupied':1,'available':0,'maintenance':1}]
+    assert client.get(f'/api/real-estate/units/page?skip=0&limit=50&property_id={p.id}&floor=1',headers=h).json()['total']==2
+    assert client.get(f'/api/real-estate/units/page?skip=0&limit=50&property_id={p.id}&floor=2',headers=h).json()['total']==0
+    assert client.get('/api/real-estate/property-unit-summaries',headers=other).json()==[]
+    assert client.get(f'/api/real-estate/properties/{p.id}/unit-floors',headers=other).status_code==404
+    duplicate=client.post(f'/api/real-estate/properties/{p.id}/units/bulk',headers=h,json={'units':[{'number':'01-003'},{'number':'01-003'}]})
+    assert duplicate.status_code==409
+    assert client.get('/api/real-estate/units/page?skip=0&limit=50&property_id='+str(p.id),headers=h).json()['total']==2
+    oversized=client.post(f'/api/real-estate/properties/{p.id}/units/bulk',headers=h,json={'units':[{'number':f'U{i}'} for i in range(2001)]})
+    assert oversized.status_code==422
+
+def test_property_setup_creates_a_100_floor_building_in_one_flow(client,db,estate):
+    _,_,_,_,h,_=estate
+    units=[{'number':f'{floor:02d}-{number:03d}','floor':str(floor),'status':'available'} for floor in range(1,101) for number in range(1,31)]
+    response=client.post('/api/real-estate/property-setup',headers=h,json={'property':{
+        'name':'Tower 100 floors','property_type':'apartment','floor':100,'total_units':len(units),'monthly_rent':0,
+    },'units':units})
+    assert response.status_code==201,response.text
+    assert response.json()['units_created']==3000
+    floors=client.get(f"/api/real-estate/properties/{response.json()['id']}/unit-floors",headers=h)
+    assert floors.status_code==200
+    assert len(floors.json()['floors'])==100
+    assert sum(row['total'] for row in floors.json()['floors'])==3000
+    duplicate=client.post('/api/real-estate/property-setup',headers=h,json={'property':{
+        'name':'Duplicate floor tower','property_type':'apartment','floor':2,'total_units':2,
+    },'units':[{'number':'same'},{'number':'same'}]})
+    assert duplicate.status_code==409
 
 def test_maintenance_archive_restore_and_private_files(client,db,estate):
     _,p,t,c,h,other=estate
@@ -130,6 +175,26 @@ def test_summary_never_counts_future_collections(client,db,estate):
     summary=client.get('/api/real-estate/dashboard/summary',headers=h).json()
     assert summary['collected_this_month']!=999
 
+def test_dashboard_summary_does_not_double_count_occupied_maintenance_unit(client,db,estate):
+    _,p,t,c,h,other=estate
+    unit=Unit(property_id=p.id,number='maintenance-occupied',status='maintenance',customer_account_id=c.customer_account_id)
+    db.add(unit);db.flush();c.unit_id=unit.id;db.commit()
+
+    summary=client.get('/api/real-estate/dashboard/summary',headers=h).json()
+    assert summary['units']==1
+    assert summary['occupied_units']==1
+    assert summary['maintenance_units']==0
+    assert summary['vacant_units']==0
+
+    units=client.get('/api/real-estate/units/page?skip=0&limit=20',headers=h).json()
+    assert units['counts']=={
+        'total':summary['units'],
+        'occupied':summary['occupied_units'],
+        'available':summary['vacant_units'],
+        'maintenance':summary['maintenance_units'],
+    }
+
+
 def test_unit_status_does_not_disclose_tenant_without_permission(client,db,estate):
     _,p,t,c,h,other=estate
     u=Unit(property_id=p.id,number='102',customer_account_id=c.customer_account_id)
@@ -176,6 +241,115 @@ def test_global_search_includes_collections_without_cross_account_leaks(client,d
     private=client.get('/api/real-estate/search?q=WAMEED-COLLECT-7788',headers=other)
     assert private.status_code==200
     assert not any(row['type']=='Payment' for row in private.json()['items'])
+
+
+def test_nine_floor_building_with_large_ledger(client, db, monkeypatch):
+    """Exercise account creation, unit paging, alerts, and reports at building scale."""
+    import time
+    from app.services import financials
+    from app.routers import operations
+
+    monkeypatch.setattr(financials, 'today', lambda: date(2026, 1, 15))
+    monkeypatch.setattr(operations, 'today', lambda: date(2026, 1, 15))
+
+    registered = client.post('/api/auth/register', json={
+        'email': 'scaleowner@example.com',
+        'username': 'scaleowner',
+        'password': 'Test-password-123',
+    })
+    assert registered.status_code == 201, registered.text
+    owner = db.query(User).filter_by(username='scaleowner').one()
+    h = headers(client, 'scaleowner')
+
+    property_response = client.post('/api/real-estate/properties', headers=h, json={
+        'name': 'Scale test · 9 floors',
+        'property_type': 'apartment',
+        'total_units': 900,
+        'monthly_rent': 2000,
+    })
+    assert property_response.status_code == 201, property_response.text
+    property_id = property_response.json()['id']
+
+    units = []
+    for index in range(900):
+        floor = index // 100 + 1
+        units.append(Unit(
+            customer_account_id=owner.customer_account_id,
+            property_id=property_id,
+            number=f'{floor}-{index % 100 + 1:03d}',
+            floor=str(floor),
+            status='available',
+        ))
+    db.add_all(units)
+    db.flush()
+
+    tenants = [Tenant(
+        customer_account_id=owner.customer_account_id,
+        property_id=property_id,
+        name=f'Synthetic tenant {index + 1}',
+        email=f'scale-tenant-{index + 1}@example.invalid',
+        monthly_rent=2000,
+    ) for index in range(900)]
+    db.add_all(tenants)
+    db.flush()
+
+    contracts = [Contract(
+        customer_account_id=owner.customer_account_id,
+        property_id=property_id,
+        tenant_id=tenants[index].id,
+        unit_id=units[index].id,
+        start_date=datetime(2025, 1, 1),
+        end_date=datetime(2026, 12, 31),
+        monthly_rent=2000,
+    ) for index in range(900)]
+    db.add_all(contracts)
+    db.flush()
+
+    payments = [RentPayment(
+        customer_account_id=owner.customer_account_id,
+        contract_id=contracts[index].id,
+        amount=2000,
+        paid_at=datetime(2025, month, 10),
+        transaction_code=f'SCALE-{index + 1}-{month}',
+    ) for index in range(900) for month in range(1, 13)]
+    db.add_all(payments)
+    db.commit()
+
+    started = time.perf_counter()
+    first_page = client.get(
+        f'/api/real-estate/units/page?skip=0&limit=100&property_id={property_id}',
+        headers=h,
+    )
+    page_seconds = time.perf_counter() - started
+    assert first_page.status_code == 200, first_page.text
+    assert len(first_page.json()['items']) == 100
+    assert first_page.json()['total'] == 900
+    assert first_page.json()['counts']['total'] == 900
+
+    started = time.perf_counter()
+    alert_response = client.get('/api/real-estate/dashboard/alerts', headers=h)
+    alert_seconds = time.perf_counter() - started
+    assert alert_response.status_code == 200, alert_response.text
+    assert sum(
+        item['property_id'] == property_id and item['type'] == 'overdue'
+        for item in alert_response.json()['items']
+    ) == 900
+
+    started = time.perf_counter()
+    report = client.get(
+        '/api/real-estate/reports/data?kind=overdue&preset=custom'
+        f'&start=2026-01-01&end=2026-01-31&property_id={property_id}',
+        headers=h,
+    )
+    report_seconds = time.perf_counter() - started
+    assert report.status_code == 200, report.text
+    assert report.json()['count'] == 900
+
+    print(
+        f'900 units / 9 floors / 900 contracts / 10,800 payments; '
+        f'page={page_seconds:.3f}s alerts={alert_seconds:.3f}s '
+        f'report={report_seconds:.3f}s'
+    )
 
 
 def test_dates_normalize_to_utc_and_numeric_arabic_search(client,db,estate):

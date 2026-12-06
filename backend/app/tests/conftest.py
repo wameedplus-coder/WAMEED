@@ -35,7 +35,10 @@ def client(db):
         yield db
     
     app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
+    with TestClient(
+        app,
+        headers={"X-Device-ID": "00000000-0000-4000-8000-000000000001"},
+    ) as test_client:
         yield test_client
     app.dependency_overrides.clear()
 

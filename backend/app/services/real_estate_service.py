@@ -64,6 +64,10 @@ class RealEstateService:
             address=property_data.address,
             city=property_data.city,
             area=property_data.area,
+            district=property_data.district,
+            region_id=property_data.region_id,
+            city_id=property_data.city_id,
+            district_id=property_data.district_id,
             floor=property_data.floor,
             total_units=property_data.total_units,
             monthly_rent=property_data.monthly_rent

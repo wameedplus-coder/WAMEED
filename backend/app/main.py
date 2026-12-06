@@ -52,6 +52,7 @@ def migrate_additive_schema():
     """Add tenant metadata without rebuilding or deleting existing records."""
     # Import all model declarations before create_all; existing tables are kept.
     from app.database import Base
+    from app.models.user import LoginDeviceChallenge
     Base.metadata.create_all(bind=engine)
 
     # Allow standalone tenants while preserving existing tenant and contract data.
@@ -60,6 +61,13 @@ def migrate_additive_schema():
 
     inspector = inspect(engine)
     additions = {
+        "user_sessions": {
+            "device_id_hash": "VARCHAR(64)",
+        },
+        "login_device_challenges": {
+            "ip_address": "VARCHAR(45)",
+            "remember_me": "BOOLEAN NOT NULL DEFAULT FALSE",
+        },
         "users": {
             "full_name": "VARCHAR(150)", "phone": "VARCHAR(30)",
             "email_verified_at": "DATETIME", "phone_verified_at": "DATETIME",
@@ -70,7 +78,13 @@ def migrate_additive_schema():
     }
     additions["password_resets"] = {"issued_email": "VARCHAR(254)", "issued_phone": "VARCHAR(30)", "user_version": "INTEGER"}
     additions["recovery_requests"] = {"code_hash": "VARCHAR(64)"}
-    additions["properties"] = {"archived_at": "DATETIME"}
+    additions["properties"] = {
+        "archived_at": "DATETIME",
+        "district": "VARCHAR(150)",
+        "region_id": "INTEGER",
+        "city_id": "INTEGER",
+        "district_id": "INTEGER",
+    }
     additions["contracts"] = {"unit_id": "INTEGER REFERENCES property_units(id)"}
     additions["property_expenses"] = {"unit_id": "INTEGER REFERENCES property_units(id)"}
     business_tables = ("properties", "tenants", "contracts", "meters", "meter_readings", "rent_payments", "property_expenses")

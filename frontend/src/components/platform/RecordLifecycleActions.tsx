@@ -9,6 +9,8 @@ import { Modal, Notice, errorText } from "./UI";
 type Info = {
   archived: boolean;
   can_delete: boolean;
+  can_delete_with_units?: boolean;
+  deletable_unit_count?: number;
   parent_archived: boolean;
   links: { kind: string; count: number }[];
 };
@@ -39,9 +41,10 @@ export default function RecordLifecycleActions({
   const [open, setOpen] = useState(false),
     [info, setInfo] = useState<Info | null>(null);
 
-  const [action, setAction] = useState<"delete" | "archive" | "restore" | null>(
+  const [action, setAction] = useState<"delete" | "delete_with_units" | "archive" | "restore" | null>(
     null,
   );
+  const [confirmationName, setConfirmationName] = useState("");
 
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -66,9 +69,13 @@ export default function RecordLifecycleActions({
   async function confirm() {
     if (!action || busy) return;
 
-    if (action === "delete" && !canDelete) {
+    if ((action === "delete" || action === "delete_with_units") && !canDelete) {
       setError(tr("You do not have permission to perform this action."));
       setAction(null);
+      return;
+    }
+    if (action === "delete_with_units" && (!info?.can_delete_with_units || confirmationName.trim() !== name.trim())) {
+      setError(tr("Type the property name exactly to confirm."));
       return;
     }
 
@@ -85,15 +92,18 @@ export default function RecordLifecycleActions({
     setError("");
 
     try {
-      if (action === "delete") {
-        await api.delete(path);
+      if (action === "delete" || action === "delete_with_units") {
+        const query = action === "delete_with_units"
+          ? `?cascade_unlinked_units=true&confirm_name=${encodeURIComponent(confirmationName.trim())}`
+          : "";
+        await api.delete(`${path}${query}`);
       } else {
         await api.post(`${path}/${action}`);
       }
 
       setOpen(false);
 
-      if (action === "delete") {
+      if (action === "delete" || action === "delete_with_units") {
         onDeleted();
       } else {
         onChanged();
@@ -148,11 +158,13 @@ export default function RecordLifecycleActions({
             {info && (
               <>
                 <p className="text-sm leading-7">
-                  {tr(
-                    info.can_delete
-                      ? "This record has no linked records. You can permanently delete it or archive it for later."
-                      : "This record has linked records. Archive it to preserve contracts, payments and reports.",
-                  )}
+                  {info.can_delete_with_units && resource === "properties"
+                    ? tr("This property has {count} units with no linked history. You can delete them together or archive the property.").replace("{count}", String(info.deletable_unit_count || 0))
+                    : tr(
+                        info.can_delete
+                          ? "This record has no linked records. You can permanently delete it or archive it for later."
+                          : "This record has linked records. Archive it to preserve contracts, payments and reports.",
+                      )}
                 </p>
 
                 {!!info.links.length && (
@@ -194,7 +206,7 @@ export default function RecordLifecycleActions({
                         </button>
                       ))}
 
-                    {canDelete && (
+                    {canDelete && (info.can_delete || !info.can_delete_with_units) && (
                       <button
                         className="btn record-delete"
                         disabled={!info.can_delete}
@@ -209,11 +221,19 @@ export default function RecordLifecycleActions({
                         {tr("Permanently delete")}
                       </button>
                     )}
+                    {canDelete && resource === "properties" && info.can_delete_with_units && (
+                      <button className="btn record-delete" onClick={() => { setAction("delete_with_units"); setConfirmationName(""); }}>
+                        <Trash2 size={16} />
+                        {tr("Permanently delete property and units")}
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-3 rounded-xl border p-4">
                     <p className="text-sm leading-7">
-                      {tr(
+                      {action === "delete_with_units"
+                        ? tr("This permanently deletes the property and all {count} unlinked units. This cannot be undone.").replace("{count}", String(info.deletable_unit_count || 0))
+                        : tr(
                         action === "delete"
                           ? "Permanently delete this record? This cannot be undone."
                           : action === "archive"
@@ -221,17 +241,25 @@ export default function RecordLifecycleActions({
                             : "Restore this record to the active list?",
                       )}
                     </p>
+                    {action === "delete_with_units" && (
+                      <label className="block space-y-2 text-sm font-bold">
+                        <span>{tr("Type the property name to confirm")}: <bdi>{name}</bdi></span>
+                        <input className="field" value={confirmationName} onChange={(event) => setConfirmationName(event.target.value)} autoComplete="off" />
+                      </label>
+                    )}
 
                     <div className="flex flex-wrap gap-3">
                       <button
-                        className={`btn ${action === "archive" ? "record-archive" : action === "delete" ? "record-delete" : ""}`}
-                        disabled={busy}
+                        className={`btn ${action === "archive" ? "record-archive" : action === "delete" || action === "delete_with_units" ? "record-delete" : ""}`}
+                        disabled={busy || (action === "delete_with_units" && confirmationName.trim() !== name.trim())}
                         onClick={confirm}
                       >
                         {tr(
                           busy
                             ? "Saving…"
-                            : action === "delete"
+                            : action === "delete_with_units"
+                              ? "Confirm permanent deletion"
+                              : action === "delete"
                               ? "Confirm deletion"
                               : action === "archive"
                                 ? "Confirm archive"

@@ -58,8 +58,14 @@ export const workspaceGroups = [
     icon: FileText,
     tabs: [
       { path: "/tenants", label: "Tenants", icon: Users, resource: "tenants" },
+      {
+        path: "/contracts",
+        label: "Contracts",
+        icon: FileText,
+        resource: "contracts",
+      },
     ],
-    matches: ["/tenants"],
+    matches: ["/tenants", "/contracts"],
   },
   {
     id: "finance",
@@ -74,20 +80,6 @@ export const workspaceGroups = [
       },
     ],
     matches: ["/payments"],
-  },
-  {
-    id: "contracts",
-    label: "Contracts",
-    icon: FileText,
-    tabs: [
-      {
-        path: "/contracts",
-        label: "Contracts",
-        icon: FileText,
-        resource: "contracts",
-      },
-    ],
-    matches: ["/contracts"],
   },
   {
     id: "maintenance",

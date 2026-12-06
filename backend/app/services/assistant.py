@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from app.config import settings
 from app.permissions import ensure, allowed
 from app.models.real_estate import Property, Contract, RentPayment, ContractStatus
-from app.services.financials import scope, today, local_day, month_add, portfolio, totals, outstanding, rounded
+from app.services.financials import scope, today, local_day, month_add, portfolio, totals, outstanding, payment_totals_by_contract, rounded
 
 class Query(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -53,9 +53,10 @@ def read_data(db, user, query):
         else:
             ensure(db, user, 'payments')
             ps = scope(db, RentPayment, user).all()
+            paid_by_contract = payment_totals_by_contract(ps, as_of=now)
             rows = []
             for c in cs:
-                dues = [d for d in outstanding(c, ps, as_of=now) if d['overdue']
+                dues = [d for d in outstanding(c, paid_by_contract, as_of=now) if d['overdue']
                         and (query.start is None or date.fromisoformat(d['due_date']) >= query.start)
                         and (query.end is None or date.fromisoformat(d['due_date']) <= query.end)]
                 if dues:

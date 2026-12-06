@@ -8,6 +8,10 @@ import {
   Building2,
 } from "lucide-react";
 import { Loading, PageHead, Notice, Empty } from "../components/platform/UI";
+import Pagination from "../components/platform/Pagination";
+import type { PageSize } from "../components/platform/Pagination";
+import FilterChipBar, { filterChipTones } from "../components/platform/FilterChipBar";
+import ListSearchBar from "../components/platform/ListSearchBar";
 import { useLanguage } from "../contexts/LanguageContext";
 import { tr, direction } from "../i18n/runtime";
 import { realEstateService, UnitRecord } from "../services/realEstateService";
@@ -20,33 +24,6 @@ const statuses = [
 ] as const;
 
 type UnitStatus = (typeof statuses)[number]["value"];
-
-const tones = {
-  all: {
-    color: "var(--text-primary)",
-    background: "rgba(128,148,170,.09)",
-    active: "rgba(128,148,170,.20)",
-    border: "rgba(128,148,170,.32)",
-  },
-  occupied: {
-    color: "#1B5795",
-    background: "rgba(27,87,149,.09)",
-    active: "rgba(27,87,149,.19)",
-    border: "rgba(27,87,149,.32)",
-  },
-  available: {
-    color: "#1685A2",
-    background: "rgba(22,133,162,.09)",
-    active: "rgba(22,133,162,.19)",
-    border: "rgba(22,133,162,.32)",
-  },
-  maintenance: {
-    color: "#B7791F",
-    background: "rgba(217,145,35,.09)",
-    active: "rgba(217,145,35,.19)",
-    border: "rgba(217,145,35,.32)",
-  },
-} as const;
 
 function isUnitStatus(value: string): value is UnitStatus {
   return statuses.some((item) => item.value === value);
@@ -64,8 +41,17 @@ export default function Units() {
   const location = useLocation();
   const rawStatus = params.get("status") || "all";
   const selected: UnitStatus = isUnitStatus(rawStatus) ? rawStatus : "all";
+  const query = params.get("q") || "";
+  const rawPropertyId = Number(params.get("property_id") || "");
+  const propertyId = Number.isSafeInteger(rawPropertyId) && rawPropertyId > 0
+    ? rawPropertyId
+    : undefined;
+  const [searchText, setSearchText] = useState(query);
 
-  const pageSize = 50;
+  const rawPageSize = Number(params.get("page_size") || "20");
+  const pageSize: PageSize = ([20, 50, 100] as number[]).includes(rawPageSize)
+    ? (rawPageSize as PageSize)
+    : 20;
   const rawPage = Number(params.get("page") || "1");
   const currentPage =
     Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
@@ -81,6 +67,23 @@ export default function Units() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  useEffect(() => setSearchText(query), [query]);
+
+  useEffect(() => {
+    const nextQuery = searchText.trim();
+    if (nextQuery === query) return;
+    const timer = window.setTimeout(() => {
+      setParams((current) => {
+        const next = new URLSearchParams(current);
+        if (nextQuery) next.set("q", nextQuery);
+        else next.delete("q");
+        next.delete("page");
+        return next;
+      }, { replace: true });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchText, query, setParams]);
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -90,6 +93,8 @@ export default function Units() {
       skip: (currentPage - 1) * pageSize,
       limit: pageSize,
       status: selected === "all" ? undefined : selected,
+      property_id: propertyId,
+      q: query || undefined,
     })
       .then((result) => {
         if (!active) return;
@@ -116,9 +121,7 @@ export default function Units() {
     return () => {
       active = false;
     };
-  }, [currentPage, selected]);
-
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  }, [currentPage, pageSize, selected, propertyId, query]);
 
   function goToPage(nextPage: number) {
     const next = new URLSearchParams(params);
@@ -127,50 +130,54 @@ export default function Units() {
     setParams(next, { replace: true });
   }
 
+  function changePageSize(size: PageSize) {
+    const next = new URLSearchParams(params);
+    next.set("page_size", String(size));
+    next.delete("page");
+    setParams(next, { replace: true });
+  }
+
+  function clearFilters() {
+    setSearchText("");
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      ["q", "status", "property_id", "floor", "page"].forEach((key) => next.delete(key));
+      return next;
+    }, { replace: true });
+  }
+
   return (
     <div dir={direction()} className="mx-auto max-w-7xl space-y-5">
       <PageHead icon={DoorOpen} title={tr("Units")} />
 <section className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          {statuses.map(({ value, label, icon: Icon }) => {
-            const tone = tones[value];
-            const active = selected === value;
-
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  const next = new URLSearchParams(params);
-                  if (selected === value || value === "all") next.delete("status");
-                  else next.set("status", value);
-                  next.delete("page");
-                  setParams(next, { replace: true });
-                }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer"
-                style={{
-                  color: tone.color,
-                  backgroundColor: active ? tone.active : tone.background,
-                  borderColor: tone.border,
-                  boxShadow: active ? `inset 0 0 0 1px ${tone.border}` : "none",
-                  opacity: active ? 1 : 0.88,
-                }}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{tr(label)}</span>
-                <span
-                  className="min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-black tabular-nums"
-                  style={{
-                    backgroundColor: active ? "rgba(255,255,255,.62)" : "rgba(128,148,170,.13)",
-                  }}
-                >
-                  {counts[value]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <ListSearchBar
+          label={tr("Search units")}
+          placeholder={tr("Search units")}
+          clearSearchLabel={tr("Clear search")}
+          clearFiltersLabel={tr("Clear filters")}
+          value={searchText}
+          hasFilters={Boolean(query || propertyId || selected !== "all")}
+          onChange={setSearchText}
+          onClearFilters={clearFilters}
+        />
+        <FilterChipBar
+          label={tr("Units")}
+          value={selected}
+          options={statuses.map(({ value, label, icon }) => ({
+            value,
+            label: tr(label),
+            count: counts[value],
+            icon,
+            tone: value === "all" ? "neutral" : value,
+          }))}
+          onChange={(value) => {
+            const next = new URLSearchParams(params);
+            if (selected === value || value === "all") next.delete("status");
+            else next.set("status", value);
+            next.delete("page");
+            setParams(next, { replace: true });
+          }}
+        />
         <p className="dashboard-muted text-xs">
           {tr("Units are grouped by their current status.")}
         </p>
@@ -180,7 +187,9 @@ export default function Units() {
 
       {loading ? <Loading /> : items.length === 0 ? (
         <Empty>
-          {selected === "all"
+          {query
+            ? tr("No units match your search.")
+            : selected === "all"
             ? tr("No units found.")
             : tr("No units in this status.")}
         </Empty>
@@ -188,7 +197,7 @@ export default function Units() {
         <div className="space-y-3">
           {items.map((unit) => {
             const status = unit.status;
-            const tone = tones[status];
+            const tone = filterChipTones[status];
 
             return (
               <Link
@@ -244,34 +253,14 @@ export default function Units() {
       )}
 
       {!loading && total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--wameed-border)] pt-4">
-          <p className="dashboard-muted text-sm tabular-nums">
-            {tr("Page {page} of {pages}")
-              .replace("{page}", String(currentPage))
-              .replace("{pages}", String(totalPages))}
-            <span className="mx-2">·</span>
-            {total.toLocaleString()}
-          </p>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn"
-              disabled={loading || currentPage <= 1}
-              onClick={() => goToPage(currentPage - 1)}
-            >
-              {tr("Previous")}
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={loading || currentPage >= totalPages}
-              onClick={() => goToPage(currentPage + 1)}
-            >
-              {tr("Next")}
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={currentPage}
+          pageSize={pageSize}
+          total={total}
+          loading={loading}
+          onPageChange={goToPage}
+          onPageSizeChange={changePageSize}
+        />
       )}
     </div>
   );

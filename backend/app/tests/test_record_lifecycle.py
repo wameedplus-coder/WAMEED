@@ -1,6 +1,6 @@
 from app.tests.test_platform import estate
 from app.models.real_estate import Property, Contract, RentPayment
-from app.models.operations import MaintenanceRequest
+from app.models.operations import MaintenanceRequest, Unit, Attachment
 from app.models.user import AuditLog, RolePolicy
 BASE='/api/real-estate'
 
@@ -37,6 +37,37 @@ def test_empty_delete_and_late_dependency_recheck(client,db,estate):
     assert client.delete(f'{BASE}/properties/{pid}',headers=h).status_code==204
     assert db.get(Property,pid) is None
     assert db.query(AuditLog).filter(AuditLog.action=='properties.delete').count()==1
+
+def test_property_deletes_its_unlinked_units_together_with_name_confirmation(client,db,estate):
+    owner,_,_,_,h,_=estate
+    pid=client.post(BASE+'/properties',headers=h,json={'name':'Empty tower','property_type':'apartment','total_units':0}).json()['id']
+    unit_ids=[client.post(f'{BASE}/properties/{pid}/units',headers=h,json={'number':f'U{i}'}).json()['id'] for i in range(3)]
+    info=client.get(f'{BASE}/properties/{pid}/lifecycle',headers=h).json()
+    assert info['can_delete'] is False
+    assert info['can_delete_with_units'] is True and info['deletable_unit_count']==3
+    assert client.delete(f'{BASE}/properties/{pid}?cascade_unlinked_units=true&confirm_name=wrong',headers=h).status_code==422
+    assert client.delete(f'{BASE}/properties/{pid}?cascade_unlinked_units=true&confirm_name=Empty%20tower',headers=h).status_code==204
+    assert db.get(Property,pid) is None
+    assert all(db.get(Unit,uid) is None for uid in unit_ids)
+    assert db.query(AuditLog).filter(AuditLog.action=='units.delete').count()==3
+
+def test_property_with_business_history_cannot_cascade_delete(client,db,estate):
+    _,p,_,_,h,_=estate
+    uid=client.post(f'{BASE}/properties/{p.id}/units',headers=h,json={'number':'History-unit'}).json()['id']
+    info=client.get(f'{BASE}/properties/{p.id}/lifecycle',headers=h).json()
+    assert info['can_delete_with_units'] is False
+    assert client.delete(f'{BASE}/properties/{p.id}?cascade_unlinked_units=true&confirm_name={p.name}',headers=h).status_code==409
+    assert db.get(Unit,uid) is not None and db.get(Property,p.id) is not None
+
+def test_unit_attachments_block_property_cascade_delete(client,db,estate):
+    owner,_,_,_,h,_=estate
+    pid=client.post(BASE+'/properties',headers=h,json={'name':'Attached tower','property_type':'apartment','total_units':0}).json()['id']
+    unit=client.post(f'{BASE}/properties/{pid}/units',headers=h,json={'number':'with-file'}).json()
+    db.add(Attachment(customer_account_id=owner.customer_account_id,resource='units',record_id=unit['id'],filename='unit.txt',content_type='text/plain',content=b'test'))
+    db.commit()
+    info=client.get(f'{BASE}/properties/{pid}/lifecycle',headers=h).json()
+    assert info['can_delete_with_units'] is False
+    assert client.delete(f'{BASE}/properties/{pid}?cascade_unlinked_units=true&confirm_name=Attached%20tower',headers=h).status_code==409
 
 def test_unit_archive_parent_restore_and_linked_protection(client,db,estate):
     owner,p,t,c,h,other=estate

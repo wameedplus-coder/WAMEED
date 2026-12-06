@@ -54,6 +54,10 @@ class PropertyBase(RealEstateModel):
     address: Optional[str] = Field(None, max_length=255)
     city: Optional[str] = Field(None, max_length=100)
     area: Optional[str] = Field(None, max_length=100)
+    district: Optional[str] = Field(None, max_length=150)
+    region_id: Optional[int] = Field(None, gt=0)
+    city_id: Optional[int] = Field(None, gt=0)
+    district_id: Optional[int] = Field(None, gt=0)
     floor: Optional[int] = None
     total_units: int = Field(default=0, ge=0)
     monthly_rent: float = Field(default=0.0, ge=0)
@@ -73,6 +77,10 @@ class PropertyUpdate(RealEstateModel):
     address: Optional[str] = Field(None, max_length=255)
     city: Optional[str] = Field(None, max_length=100)
     area: Optional[str] = Field(None, max_length=100)
+    district: Optional[str] = Field(None, max_length=150)
+    region_id: Optional[int] = Field(None, gt=0)
+    city_id: Optional[int] = Field(None, gt=0)
+    district_id: Optional[int] = Field(None, gt=0)
     floor: Optional[int] = None
     total_units: Optional[int] = Field(None, ge=0)
     monthly_rent: Optional[float] = Field(None, ge=0)

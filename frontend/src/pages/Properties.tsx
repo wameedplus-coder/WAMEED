@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Building2,
   MapPin,
@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import AddButton from "../components/platform/AddButton";
 import RecordLifecycleActions from "../components/platform/RecordLifecycleActions";
+import Pagination from "../components/platform/Pagination";
+import type { PageSize } from "../components/platform/Pagination";
+import FilterChipBar from "../components/platform/FilterChipBar";
+import ListSearchBar from "../components/platform/ListSearchBar";
+import SaudiLocationPicker from "../components/platform/SaudiLocationPicker";
 import {
   Loading,
   PageHead,
@@ -22,7 +27,7 @@ import { usePermissions } from "../contexts/PermissionsContext";
 import { tr, direction, numberLocale } from "../i18n/runtime";
 import {
   PropertyRecord,
-  UnitRecord,
+  PropertyUnitSummary,
   realEstateService,
 } from "../services/realEstateService";
 
@@ -35,33 +40,6 @@ const unitStatuses = [
 
 type UnitStatus = (typeof unitStatuses)[number]["value"];
 
-const unitStatusTones = {
-  all: {
-    color: "var(--text-primary)",
-    background: "rgba(128,148,170,.09)",
-    active: "rgba(128,148,170,.20)",
-    border: "rgba(128,148,170,.32)",
-  },
-  occupied: {
-    color: "#1B5795",
-    background: "rgba(27,87,149,.09)",
-    active: "rgba(27,87,149,.19)",
-    border: "rgba(27,87,149,.32)",
-  },
-  available: {
-    color: "#1685A2",
-    background: "rgba(22,133,162,.09)",
-    active: "rgba(22,133,162,.19)",
-    border: "rgba(22,133,162,.32)",
-  },
-  maintenance: {
-    color: "#B7791F",
-    background: "rgba(217,145,35,.09)",
-    active: "rgba(217,145,35,.19)",
-    border: "rgba(217,145,35,.32)",
-  },
-} as const;
-
 function isUnitStatus(value: string): value is UnitStatus {
   return unitStatuses.some((item) => item.value === value);
 }
@@ -72,16 +50,29 @@ const initial = {
   address: "",
   city: "",
   area: "",
+  district: "",
+  region_id: null as number | null,
+  city_id: null as number | null,
+  district_id: null as number | null,
   total_units: "0",
   monthly_rent: "0",
+  floors: "1",
+  units_per_floor: "",
+  starting_floor: "1",
+  setup_units: true,
 };
+const floorCode = (value: number) => value < 0
+  ? `B${String(Math.abs(value)).padStart(2, "0")}`
+  : String(value).padStart(2, "0");
 export default function Properties() {
   useLanguage();
   const { can, loading: permissionsLoading } = usePermissions();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const createRequested = params.get("action") === "create";
   const archived = params.get("archived") === "true";
   const city = params.get("city") || "";
+  const query = params.get("q") || "";
   const rawUnitStatus = params.get("unit_status") || "all";
   const selectedUnitStatus: UnitStatus = isUnitStatus(rawUnitStatus)
     ? rawUnitStatus
@@ -106,8 +97,23 @@ export default function Properties() {
       return next;
     }, { replace: true });
   }
+  function setSearchQuery(value: string) {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (value) next.set("q", value);
+      else next.delete("q");
+      return next;
+    }, { replace: true });
+  }
+  function clearListFilters() {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      ["q", "city", "unit_status"].forEach((key) => next.delete(key));
+      return next;
+    }, { replace: true });
+  }
   const [items, setItems] = useState<PropertyRecord[]>([]);
-  const [unitItems, setUnitItems] = useState<UnitRecord[]>([]);
+  const [unitSummaries, setUnitSummaries] = useState<PropertyUnitSummary[]>([]);
   const [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [saveError, setSaveError] = useState("");
@@ -122,6 +128,8 @@ export default function Properties() {
   const [open, setOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState(1);
   const [busy, setBusy] = useState(false);
+  const [propertiesPage, setPropertiesPage] = useState(1);
+  const [propertiesPageSize, setPropertiesPageSize] = useState<PageSize>(20);
   const version = useRef(0);
 
   useEffect(() => {
@@ -150,17 +158,16 @@ export default function Properties() {
     const request = ++version.current;
     setError("");
     try {
-      const [rows, units] = await Promise.all([
-        archived
-          ? realEstateService.getArchivedProperties()
-          : realEstateService.getProperties(),
-        archived
-          ? Promise.resolve([] as UnitRecord[])
-          : realEstateService.getUnits(),
-      ]);
+      const rowsRequest = archived
+        ? realEstateService.getArchivedProperties()
+        : realEstateService.getProperties();
+      const summariesRequest = archived
+        ? Promise.resolve([] as PropertyUnitSummary[])
+        : realEstateService.getPropertyUnitSummaries().catch(() => [] as PropertyUnitSummary[]);
+      const [rows, summaries] = await Promise.all([rowsRequest, summariesRequest]);
       if (request === version.current) {
         setItems(rows);
-        setUnitItems(units);
+        setUnitSummaries(summaries);
       }
     } catch (e: any) {
       if (request === version.current)
@@ -180,6 +187,27 @@ export default function Properties() {
     if (wizardStep === 1 && form.name.trim().length < 2) {
       setSaveError(tr("Property name") + ": " + tr("Required"));
       return;
+    }
+    if (wizardStep === 3) {
+      const floors = Number(form.floors);
+      const unitsPerFloor = form.setup_units ? Number(form.units_per_floor) : 0;
+      if (!Number.isInteger(floors) || floors < 1 || floors > 100) {
+        setSaveError(tr("Enter a floor count from 1 to 100."));
+        return;
+      }
+      if (form.setup_units && (!Number.isInteger(unitsPerFloor) || unitsPerFloor < 1 || unitsPerFloor > 100)) {
+        setSaveError(tr("Enter 1 to 100 units per floor, or choose to add units later."));
+        return;
+      }
+      if (floors * unitsPerFloor > 10000) {
+        setSaveError(tr("This setup supports up to 10,000 units per building."));
+        return;
+      }
+      const startingFloor = Number(form.starting_floor);
+      if (!Number.isInteger(startingFloor) || startingFloor < -10 || startingFloor > 999) {
+        setSaveError(tr("Enter a valid starting floor."));
+        return;
+      }
     }
     setSaveError("");
     setWizardStep((step) => Math.min(4, step + 1));
@@ -211,10 +239,30 @@ export default function Properties() {
     setBusy(true);
     setSaveError("");
     try {
-      await realEstateService.createProperty({
-        ...form,
-        total_units: Number(form.total_units),
-        monthly_rent: Number(form.monthly_rent),
+      const floorCount = Number(form.floors);
+      const unitsPerFloor = form.setup_units ? Number(form.units_per_floor) : 0;
+      const units = Array.from({ length: floorCount * unitsPerFloor }, (_, index) => {
+        const floorNumber = Number(form.starting_floor) + Math.floor(index / unitsPerFloor);
+        const numberOnFloor = (index % unitsPerFloor) + 1;
+        return { number: `${floorCode(floorNumber)}-${String(numberOnFloor).padStart(3, "0")}`, floor: String(floorNumber), status: "available" as const };
+      });
+      const created = await realEstateService.createPropertySetup({
+        property: {
+          name: form.name,
+          description: form.description,
+          property_type: form.property_type,
+          address: form.address,
+          city: form.city,
+          area: form.area,
+          district: form.district,
+          region_id: form.region_id,
+          city_id: form.city_id,
+          district_id: form.district_id,
+          floor: floorCount,
+          total_units: units.length,
+          monthly_rent: Number(form.monthly_rent),
+        },
+        units,
       });
       setForm(initial);
       localStorage.removeItem("wameed-property-draft");
@@ -223,6 +271,7 @@ export default function Properties() {
       setCity("");
       if (archived) setArchived(false);
       else await load();
+      navigate(`/properties/${created.id}?section=${units.length ? "model" : "units"}${units.length ? "" : "&setup=units"}`);
     } catch (e: any) {
       setSaveError(
         e?.response?.data?.detail || tr("Unable to save the property."),
@@ -236,35 +285,37 @@ export default function Properties() {
   );
 
   const unitCounts = {
-    all: unitItems.filter((unit) => cityPropertyIds.has(unit.property_id)).length,
-    occupied: unitItems.filter(
-      (unit) => cityPropertyIds.has(unit.property_id) && unit.status === "occupied",
-    ).length,
-    available: unitItems.filter(
-      (unit) => cityPropertyIds.has(unit.property_id) && unit.status === "available",
-    ).length,
-    maintenance: unitItems.filter(
-      (unit) => cityPropertyIds.has(unit.property_id) && unit.status === "maintenance",
-    ).length,
+    all: unitSummaries.filter((row) => cityPropertyIds.has(row.property_id)).reduce((sum, row) => sum + row.total, 0),
+    occupied: unitSummaries.filter((row) => cityPropertyIds.has(row.property_id)).reduce((sum, row) => sum + row.occupied, 0),
+    available: unitSummaries.filter((row) => cityPropertyIds.has(row.property_id)).reduce((sum, row) => sum + row.available, 0),
+    maintenance: unitSummaries.filter((row) => cityPropertyIds.has(row.property_id)).reduce((sum, row) => sum + row.maintenance, 0),
   };
 
   const matchingPropertyIds =
     selectedUnitStatus === "all"
       ? null
       : new Set(
-          unitItems
-            .filter(
-              (unit) =>
-                unit.status === selectedUnitStatus &&
-                cityPropertyIds.has(unit.property_id),
-            )
-            .map((unit) => unit.property_id),
+          unitSummaries
+            .filter((row) => row[selectedUnitStatus] > 0 && cityPropertyIds.has(row.property_id))
+            .map((row) => row.property_id),
         );
 
-  const visible = items.filter(
-    (p) =>
+  const searchTerm = query.trim().toLocaleLowerCase();
+  const visible = items.filter((p) => {
+    const searchable = [p.name, p.area, p.city, p.district, p.address]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase();
+    return (
       (!city || p.city === city) &&
-      (!matchingPropertyIds || matchingPropertyIds.has(p.id)),
+      (!matchingPropertyIds || matchingPropertyIds.has(p.id)) &&
+      (!searchTerm || searchable.includes(searchTerm))
+    );
+  });
+  useEffect(() => setPropertiesPage(1), [archived, city, selectedUnitStatus, query]);
+  const visiblePage = visible.slice(
+    (propertiesPage - 1) * propertiesPageSize,
+    propertiesPage * propertiesPageSize,
   );
   return (
     <div
@@ -275,6 +326,9 @@ export default function Properties() {
         icon={Building2}
         title={tr(archived ? "Archived properties" : "Properties")}
       >
+        <button type="button" className="btn" onClick={() => setArchived(!archived)}>
+          {tr(archived ? "Back to properties" : "View archived properties")}
+        </button>
         {can("properties", "create") && (
           <AddButton
             onClick={() => {
@@ -289,54 +343,39 @@ export default function Properties() {
           </AddButton>
         )}
       </PageHead>
+      <ListSearchBar
+        label={tr("Search properties")}
+        placeholder={tr("Search by name or location")}
+        clearSearchLabel={tr("Clear search")}
+        clearFiltersLabel={tr("Clear filters")}
+        value={query}
+        hasFilters={Boolean(query || city || selectedUnitStatus !== "all")}
+        onChange={setSearchQuery}
+        onClearFilters={clearListFilters}
+      />
       {!archived && (
-        <div className="flex flex-wrap gap-2">
-          {unitStatuses.map((item) => {
-            const Icon = item.icon;
-            const active = selectedUnitStatus === item.value;
-            const tone = unitStatusTones[item.value];
-
-            return (
-              <button
-                key={item.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setParams((current) => {
-                    const next = new URLSearchParams(current);
-                    if (active || item.value === "all") {
-                      next.delete("unit_status");
-                    } else {
-                      next.set("unit_status", item.value);
-                    }
-                    return next;
-                  }, { replace: true });
-                }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition cursor-pointer"
-                style={{
-                  color: tone.color,
-                  backgroundColor: active ? tone.active : tone.background,
-                  borderColor: tone.border,
-                  boxShadow: active ? `inset 0 0 0 1px ${tone.border}` : "none",
-                  opacity: active ? 1 : 0.88,
-                }}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{tr(item.label)}</span>
-                <span
-                  className="min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-black tabular-nums"
-                  style={{
-                    backgroundColor: active
-                      ? "rgba(255,255,255,.62)"
-                      : "rgba(128,148,170,.13)",
-                  }}
-                >
-                  {unitCounts[item.value].toLocaleString(numberLocale())}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <>
+        <p className="text-xs muted">{tr("Filter buildings by unit status")}</p>
+        <FilterChipBar
+          label={tr("Filter buildings by unit status")}
+          value={selectedUnitStatus}
+          options={unitStatuses.map((item) => ({
+            value: item.value,
+            label: tr(item.label),
+            count: unitCounts[item.value],
+            icon: item.icon,
+            tone: item.value === "all" ? "neutral" : item.value,
+          }))}
+          onChange={(value) => {
+            setParams((current) => {
+              const next = new URLSearchParams(current);
+              if (value === "all" || value === selectedUnitStatus) next.delete("unit_status");
+              else next.set("unit_status", value);
+              return next;
+            }, { replace: true });
+          }}
+        />
+        </>
       )}
       <Notice message={tr(error)} error />
       <div className="text-sm">
@@ -372,7 +411,7 @@ export default function Properties() {
         </div>
       ) : (
         <div className="space-y-3">
-          {visible.map((p) => (
+          {visiblePage.map((p) => (
             <article
               key={p.id}
               className="panel property-record flex items-center gap-1 pe-2"
@@ -394,7 +433,7 @@ export default function Properties() {
                         aria-hidden="true"
                       />
                       <span className="break-words">
-                        {[p.city, p.address].filter(Boolean).join(" · ") ||
+                        {[p.area, p.city, p.district, p.address].filter(Boolean).join(" · ") ||
                           tr("Location not specified")}
                       </span>
                     </p>
@@ -406,6 +445,22 @@ export default function Properties() {
                     <strong className="mt-1 block break-words">
                       {p.total_units.toLocaleString(numberLocale())}
                     </strong>
+                    {!archived && (() => {
+                      const summary = unitSummaries.find((row) => row.property_id === p.id);
+                      return summary ? <div className="mt-2 space-y-2">
+                        <span className="block text-xs muted">{summary.total.toLocaleString(numberLocale())} {tr("registered units")}</span>
+                        {summary.total > 0 && <div className="flex h-2 overflow-hidden rounded-full bg-[var(--wameed-border)]" aria-label={tr("Unit status distribution")}>
+                          <span className="bg-[#b42318]" style={{ width: `${summary.occupied / summary.total * 100}%` }} />
+                          <span className="bg-[#16803c]" style={{ width: `${summary.available / summary.total * 100}%` }} />
+                          <span className="bg-[#87552b]" style={{ width: `${summary.maintenance / summary.total * 100}%` }} />
+                        </div>}
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                          <span className="font-semibold text-[#b42318]">● {summary.occupied.toLocaleString(numberLocale())} {tr("Occupied")}</span>
+                          <span className="font-semibold text-[#16803c]">● {summary.available.toLocaleString(numberLocale())} {tr("Vacant")}</span>
+                          <span className="font-semibold text-[#87552b]">● {summary.maintenance.toLocaleString(numberLocale())} {tr("Maintenance")}</span>
+                        </div>
+                      </div> : null;
+                    })()}
                   </div>
                   <div>
                     <span className="muted block text-xs">
@@ -436,6 +491,19 @@ export default function Properties() {
             </article>
           ))}
         </div>
+      )}
+      {!loading && visible.length > 0 && (
+        <Pagination
+          page={propertiesPage}
+          pageSize={propertiesPageSize}
+          total={visible.length}
+          loading={loading}
+          onPageChange={setPropertiesPage}
+          onPageSizeChange={(size) => {
+            setPropertiesPageSize(size);
+            setPropertiesPage(1);
+          }}
+        />
       )}
       {error && !loading && (
         <button
@@ -473,9 +541,9 @@ export default function Properties() {
 
               <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
                 {[
-                  "Property name",
-                  "Address",
-                  "Additional details",
+                  "Property identity",
+                  "Location and details",
+                  "Floors and units",
                   "Review",
                 ].map((label, index) => {
                   const step = index + 1;
@@ -569,9 +637,8 @@ export default function Properties() {
 
   {wizardStep === 2 && (
     <div className="space-y-4">
+      <SaudiLocationPicker value={form} onChange={(location) => setForm((current: typeof form) => ({ ...current, ...location }))} />
       {[
-        ["city", "City"],
-        ["area", "Area"],
         ["address", "Address"],
       ].map(([key, label]) => (
         <label key={key} className="block space-y-2 text-sm font-bold">
@@ -583,44 +650,34 @@ export default function Properties() {
           />
         </label>
       ))}
+      <label className="block space-y-2 text-sm font-bold">
+        <span>{tr("Monthly rent")}</span>
+        <input className="field w-full" type="number" min="0" step="0.01" value={form.monthly_rent} onChange={(e) => setForm({ ...form, monthly_rent: e.target.value })} />
+      </label>
+      <label className="block space-y-2 text-sm font-bold">
+        <span>{tr("Description")}</span>
+        <textarea className="field w-full" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+      </label>
     </div>
   )}
 
   {wizardStep === 3 && (
     <div className="space-y-4">
-      <label className="block space-y-2 text-sm font-bold">
-        <span>{tr("Number of units")}</span>
-        <input
-          className="field w-full"
-          type="number"
-          min="0"
-          step="1"
-          value={form.total_units}
-          onChange={(e) => setForm({ ...form, total_units: e.target.value })}
-        />
-      </label>
-
-      <label className="block space-y-2 text-sm font-bold">
-        <span>{tr("Monthly rent")}</span>
-        <input
-          className="field w-full"
-          type="number"
-          min="0"
-          step="0.01"
-          value={form.monthly_rent}
-          onChange={(e) => setForm({ ...form, monthly_rent: e.target.value })}
-        />
-      </label>
-
-      <label className="block space-y-2 text-sm font-bold">
-        <span>{tr("Description")}</span>
-        <textarea
-          className="field w-full"
-          rows={4}
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-        />
-      </label>
+      <div className="rounded-xl bg-[var(--brand-soft)] p-4">
+        <h3 className="font-bold">{tr("Set up floors and units")}</h3>
+        <p className="mt-1 text-sm muted">{tr("Set the floor count and the typical number of units on each floor. You can add more units later.")}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-2 text-sm font-bold"><span>{tr("Number of floors")}</span><input className="field w-full" type="number" min="1" max="100" step="1" value={form.floors} onChange={(e) => setForm({ ...form, floors: String(Math.max(1, Math.min(100, Math.floor(Number(e.target.value) || 1)))) })} /></label>
+        <label className="block space-y-2 text-sm font-bold"><span>{tr("Starting floor")}</span><input className="field w-full" type="number" min="-10" max="999" step="1" value={form.starting_floor} onChange={(e) => setForm({ ...form, starting_floor: String(Math.max(-10, Math.min(999, Math.floor(Number(e.target.value) || 0)))) })} /></label>
+      </div>
+      <label className="block space-y-2 text-sm font-bold"><span>{tr("Units per floor")}</span><input className="field w-full" type="number" min="1" max="100" step="1" value={form.units_per_floor} disabled={!form.setup_units} onChange={(e) => setForm({ ...form, units_per_floor: e.target.value })} /></label>
+      <div className="rounded-xl border p-4 text-sm" role="status">
+        {form.setup_units && Number(form.units_per_floor) > 0
+          ? <><strong>{(Number(form.floors) * Number(form.units_per_floor)).toLocaleString(numberLocale())} {tr("units")}</strong><span className="muted"> {tr("will be created automatically with floor numbers.")}</span><p className="mt-2 muted">{tr("Numbering preview")}: {floorCode(Number(form.starting_floor))}-001 … {floorCode(Number(form.starting_floor)+Number(form.floors)-1)}-{String(Number(form.units_per_floor)).padStart(3,"0")}</p></>
+          : <strong>{tr("Add units later from the building page.")}</strong>}
+      </div>
+      <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={!form.setup_units} onChange={(e) => setForm({ ...form, setup_units: !e.target.checked })} /><span>{tr("I’ll add the units later")}</span></label>
     </div>
   )}
 
@@ -631,9 +688,12 @@ export default function Properties() {
         [tr("Property name"), form.name],
         [tr("Property type"), form.property_type],
         [tr("City"), form.city],
-        [tr("Area"), form.area],
+        [tr("Region"), form.area],
+        [tr("District"), form.district],
         [tr("Address"), form.address],
-        [tr("Number of units"), form.total_units],
+        [tr("Number of floors"), form.floors],
+        [tr("Units per floor"), form.setup_units ? form.units_per_floor : tr("Add later")],
+        [tr("Total units"), form.setup_units ? String(Number(form.floors) * Number(form.units_per_floor)) : tr("Add later")],
         [tr("Monthly rent"), form.monthly_rent],
         [tr("Description"), form.description],
       ].map(([label, value]) => (

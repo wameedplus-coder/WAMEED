@@ -1,6 +1,8 @@
 import QuietSection from "../components/platform/QuietSection";
 import { businessDay, businessDateTimeIso } from "../utils/businessDate";
 import AddButton from "../components/platform/AddButton";
+import Pagination from "../components/platform/Pagination";
+import type { PageSize } from "../components/platform/Pagination";
 import { Wallet as PageTitleIcon, Receipt, FileText, TrendingUp, Pencil } from "lucide-react";
 import LocalizedInput from "../components/platform/LocalizedInput";
 import { useLanguage as useUiLanguage } from "../contexts/LanguageContext";
@@ -55,6 +57,8 @@ export default function PaymentsFinances() {
     [formOpen, setFormOpen] = useState(false),
     [units, setUnits] = useState<any[]>([]);
   const [editingRecord, setEditingRecord] = useState<{ type: "payments" | "expenses"; id: number } | null>(null);
+  const [recordsPage, setRecordsPage] = useState(1);
+  const [recordsPageSize, setRecordsPageSize] = useState<PageSize>(20);
 
   useEffect(() => {
     const view = params.get("view");
@@ -150,6 +154,15 @@ export default function PaymentsFinances() {
       (!category || e.category === category) &&
       (!params.get("unit_id") ||
         String((e as any).unit_id) === params.get("unit_id")),
+  );
+  useEffect(() => setRecordsPage(1), [tab, property, from, to, category, params]);
+  const visiblePayments = payments.slice(
+    (recordsPage - 1) * recordsPageSize,
+    recordsPage * recordsPageSize,
+  );
+  const visibleExpenses = expenses.slice(
+    (recordsPage - 1) * recordsPageSize,
+    recordsPage * recordsPageSize,
   );
   // Financial overview uses only the shared date and property filters.
   // Contract, unit, and category filters remain exclusive to their record lists.
@@ -724,7 +737,7 @@ export default function PaymentsFinances() {
           <Empty>{tr("No matching payment records.")}</Empty>
         ) : (
           <div className="finance-record-grid grid items-start gap-4 lg:grid-cols-2">
-            {payments.map((p) => (
+            {visiblePayments.map((p) => (
               <article key={p.id} className="panel finance-record-card finance-payment-card min-w-0 space-y-4 rounded-2xl p-5">
                 <div className="finance-record-header flex items-start justify-between gap-3">
                   <div className="finance-record-identity min-w-0">
@@ -814,7 +827,7 @@ export default function PaymentsFinances() {
         <Empty>{tr("No matching expenses.")}</Empty>
       ) : (
         <div className="finance-record-grid grid items-start gap-4 lg:grid-cols-2">
-          {expenses.map((e) => (
+          {visibleExpenses.map((e) => (
             <article
               key={e.id}
               id={`expense-${e.id}`}
@@ -822,7 +835,7 @@ export default function PaymentsFinances() {
             >
               <div className="finance-record-header flex items-start justify-between gap-3">
                 <div className="finance-record-identity min-w-0">
-                  <h2 className="break-words font-bold">{e.category}</h2>
+                  <h2 className="break-words font-bold">{tr(e.category)}</h2>
                   <Link
                     className="finance-record-primary-link mt-2 inline-block break-words text-sm text-[var(--brand-link)] underline"
                     to={`/properties/${e.property_id}`}
@@ -892,6 +905,19 @@ export default function PaymentsFinances() {
             </article>
           ))}
         </div>
+      )}
+      {!loading && !permissionsLoading && (tab === "payments" ? payments.length : expenses.length) > 0 && (
+        <Pagination
+          page={recordsPage}
+          pageSize={recordsPageSize}
+          total={tab === "payments" ? payments.length : expenses.length}
+          loading={loading}
+          onPageChange={setRecordsPage}
+          onPageSizeChange={(size) => {
+            setRecordsPageSize(size);
+            setRecordsPage(1);
+          }}
+        />
       )}
       <QuietSection title={tr("Meter bills")}>
         <p className="muted my-3 text-sm">

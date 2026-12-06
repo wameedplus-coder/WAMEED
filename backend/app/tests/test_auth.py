@@ -3,9 +3,27 @@ Test cases for authentication endpoints.
 """
 import pytest
 import hashlib
+import uuid
+from datetime import datetime
 from fastapi import status
 from app.schemas.user import UserCreate
-from app.models.user import UserSession
+from app.models.user import User, UserSession
+
+
+def add_legacy_active_session(db, user, device_name="Legacy device"):
+    from app.services.auth_service import AuthService
+
+    session = AuthService(db)._issue_login_session(
+        user=user,
+        device_id_hash=hashlib.sha256(device_name.encode()).hexdigest(),
+        device_name=device_name,
+        browser="Chrome",
+        ip_address="127.0.0.1",
+        remember_me=True,
+        now=datetime.utcnow(),
+    )
+    db.commit()
+    return session.access_token
 
 def test_register_user(client, db):
     """Test user registration."""
@@ -160,34 +178,34 @@ def test_login_creates_user_session(client, db, test_user):
     assert session.expires_at > session.created_at
     assert session.revoked_at is None
 
-def test_login_from_second_device_keeps_first_session(client, db, test_user):
-    """Test that logging in from another device does not revoke the first session."""
+def test_login_from_second_device_requires_confirmation(client, db, test_user):
+    """A new device must confirm before replacing the active device."""
+    first_device = str(uuid.uuid4())
+    second_device = str(uuid.uuid4())
 
     first_response = client.post(
         "/api/auth/login",
         json={"email": test_user.email, "password": "testpass123"},
-        headers={
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/120.0"
-        },
+        headers={"X-Device-ID": first_device,
+                 "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/120.0"},
     )
     assert first_response.status_code == 200
 
     second_response = client.post(
         "/api/auth/login",
         json={"email": test_user.email, "password": "testpass123"},
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0"
-        },
+        headers={"X-Device-ID": second_device,
+                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0"},
     )
-    assert second_response.status_code == 200
+    assert second_response.status_code == 409
+    assert second_response.json()["requires_device_confirmation"] is True
 
     sessions = db.query(UserSession).filter(
         UserSession.user_id == test_user.id
     ).all()
 
-    assert len(sessions) == 2
-    assert all(session.revoked_at is None for session in sessions)
-    assert {session.device_name for session in sessions} == {"Mac", "Windows"}
+    assert len(sessions) == 1
+    assert sessions[0].revoked_at is None
 
 
 
@@ -271,7 +289,7 @@ def test_list_sessions_requires_authentication(client):
     response = client.get("/api/auth/sessions")
     assert response.status_code == 401
 
-def test_revoke_other_sessions_keeps_current_session(client, test_user):
+def test_revoke_other_sessions_keeps_current_session(client, test_user, db):
     login_payload = {
         "email": "test@example.com",
         "password": "testpass123",
@@ -279,13 +297,10 @@ def test_revoke_other_sessions_keeps_current_session(client, test_user):
     }
 
     first_login = client.post("/api/auth/login", json=login_payload)
-    second_login = client.post("/api/auth/login", json=login_payload)
-
     assert first_login.status_code == 200
-    assert second_login.status_code == 200
-
     current_token = first_login.json()["access_token"]
-    other_token = second_login.json()["access_token"]
+    user = db.query(User).filter(User.id == test_user.id).one()
+    other_token = add_legacy_active_session(db, user)
 
     response = client.post(
         "/api/auth/sessions/revoke-others",
@@ -316,13 +331,10 @@ def test_revoke_specific_session(client, test_user, db):
     }
 
     first_login = client.post("/api/auth/login", json=login_payload)
-    second_login = client.post("/api/auth/login", json=login_payload)
-
     assert first_login.status_code == 200
-    assert second_login.status_code == 200
-
     current_token = first_login.json()["access_token"]
-    other_token = second_login.json()["access_token"]
+    user = db.query(User).filter(User.id == test_user.id).one()
+    other_token = add_legacy_active_session(db, user)
 
     other_hash = hashlib.sha256(
         other_token.encode("utf-8")
@@ -365,13 +377,10 @@ def test_logout_revokes_only_current_session(client, test_user, db):
     }
 
     first_login = client.post("/api/auth/login", json=payload)
-    second_login = client.post("/api/auth/login", json=payload)
-
     assert first_login.status_code == 200
-    assert second_login.status_code == 200
-
     current_token = first_login.json()["access_token"]
-    other_token = second_login.json()["access_token"]
+    user = db.query(User).filter(User.id == test_user.id).one()
+    other_token = add_legacy_active_session(db, user)
 
     current_hash = hashlib.sha256(current_token.encode("utf-8")).hexdigest()
     other_hash = hashlib.sha256(other_token.encode("utf-8")).hexdigest()

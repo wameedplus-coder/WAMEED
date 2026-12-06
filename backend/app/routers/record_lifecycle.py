@@ -1,7 +1,7 @@
 """Account-scoped lifecycle operations. Linked business history is never cascaded away."""
 
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
@@ -50,8 +50,30 @@ def dependencies(db, row, resource):
 
         if count:
             links.append({'kind': 'Attachments', 'count': count})
+    else:
+        count = db.query(Attachment).filter(
+            Attachment.resource == resource,
+            Attachment.record_id == row.id,
+        ).count()
+        if count:
+            links.append({'kind': 'Attachments', 'count': count})
 
     return links
+
+
+def deletable_property_units(db, user, property_id):
+    units = (
+        db.query(Unit)
+        .filter(
+            Unit.property_id == property_id,
+            Unit.customer_account_id == user.customer_account_id,
+        )
+        .with_for_update()
+        .all()
+    )
+    if any(dependencies(db, unit, 'units') for unit in units):
+        return None
+    return units
 
 
 def owned(db, user, resource, id):
@@ -94,6 +116,14 @@ def lifecycle(
 
     row = owned(db, user, resource, id)
     links = dependencies(db, row, resource)
+    units = None
+    if (
+        resource == 'properties'
+        and links
+        and all(link['kind'] == 'Units' for link in links)
+        and allowed(db, user, 'units', 'delete')
+    ):
+        units = deletable_property_units(db, user, row.id)
 
     parent = (
         db.query(Property)
@@ -109,6 +139,8 @@ def lifecycle(
     return {
         'archived': bool(row.archived_at),
         'can_delete': not links,
+        'can_delete_with_units': bool(units is not None and units),
+        'deletable_unit_count': len(units) if units is not None else 0,
         'parent_archived': bool(parent and parent.archived_at),
         'links': links,
     }
@@ -118,6 +150,8 @@ def lifecycle(
 def delete_record(
     resource: Resource,
     id: int,
+    cascade_unlinked_units: bool = False,
+    confirm_name: Optional[str] = None,
     db=Depends(get_db),
     user=Depends(get_current_active_user),
 ):
@@ -125,7 +159,29 @@ def delete_record(
 
     row = owned(db, user, resource, id)
 
-    if dependencies(db, row, resource):
+    links = dependencies(db, row, resource)
+    if links and resource == 'properties' and cascade_unlinked_units:
+        if (confirm_name or '').strip() != row.name:
+            raise HTTPException(422, 'Enter the property name exactly to confirm permanent deletion.')
+        ensure(db, user, 'units', 'delete')
+        if not all(link['kind'] == 'Units' for link in links):
+            raise HTTPException(409, 'Linked business history prevents permanent deletion. Archive this record instead.')
+        units = deletable_property_units(db, user, row.id)
+        if units is None:
+            raise HTTPException(409, 'One or more units have linked records. Archive this property instead.')
+        for unit in units:
+            db.add(AuditLog(
+                actor_user_id=user.id,
+                customer_account_id=user.customer_account_id,
+                action='units.delete',
+                target_type='units',
+                target_id=str(unit.id),
+            ))
+            db.delete(unit)
+        db.flush()
+        links = dependencies(db, row, resource)
+
+    if links:
         raise HTTPException(
             409,
             'Linked records prevent permanent deletion. Archive this record instead.',

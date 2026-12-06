@@ -5,6 +5,9 @@ import {
   businessDateTimeIso,
 } from "../utils/businessDate";
 import AddButton from "../components/platform/AddButton";
+import FilterChipBar from "../components/platform/FilterChipBar";
+import Pagination from "../components/platform/Pagination";
+import type { PageSize } from "../components/platform/Pagination";
 import { Wrench as PageTitleIcon } from "lucide-react";
 import LocalizedInput from "../components/platform/LocalizedInput";
 import { useLanguage as useUiLanguage } from "../contexts/LanguageContext";
@@ -12,7 +15,7 @@ import { tr, direction } from "../i18n/runtime";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
-import { Wrench, Undo2, Archive, ClipboardList, Clock3, Settings2, CheckCircle2, ChevronDown, Check, ListFilter, Flag, ArrowUpDown } from "lucide-react";
+import { Wrench, Undo2, Archive, ClipboardList, Clock3, Settings2, CheckCircle2, ChevronDown, Check, Flag, ArrowUpDown } from "lucide-react";
 import { platform, base } from "../services/platform";
 import {
   realEstateService,
@@ -55,8 +58,10 @@ const states: Record<string, string> = {
   };
 export default function Maintenance() {
   useUiLanguage();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [archivedMode, setArchivedMode] = useState(false);
+  const [listPage, setListPage] = useState(1);
+  const [listPageSize, setListPageSize] = useState<PageSize>(20);
   const { data, error, loading, refresh } = useData(
     () => platform.maintenance(archivedMode),
     [archivedMode],
@@ -94,7 +99,7 @@ export default function Maintenance() {
     return () => document.removeEventListener("pointerdown", handleOutsidePointer);
   }, [statusMenuId]);
 
-  const [filterMenu, setFilterMenu] = useState<"status" | "priority" | "sort" | null>(null);
+  const [filterMenu, setFilterMenu] = useState<"priority" | "sort" | null>(null);
   const [filterMenuPosition, setFilterMenuPosition] = useState<{ top: number; left: number } | null>(null);
 
   useEffect(() => {
@@ -131,7 +136,6 @@ export default function Maintenance() {
 
   const filter = params.get("status") || "";
   const property = params.get("property_id") || "";
-  const [listStatus, setListStatus] = useState("");
   const [listPriority, setListPriority] = useState("");
   const [listSort, setListSort] = useState("newest");
   const { can } = usePermissions();
@@ -191,7 +195,6 @@ export default function Maintenance() {
   const visibleRows = [...rows]
     .filter(
       (m) =>
-        (!listStatus || m.status === listStatus) &&
         (!listPriority || m.priority === listPriority),
     )
     .sort((a, b) => {
@@ -203,21 +206,14 @@ export default function Maintenance() {
       }
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
+  useEffect(() => setListPage(1), [archivedMode, filter, property, listPriority, listSort]);
+  const visiblePageRows = visibleRows.slice(
+    (listPage - 1) * listPageSize,
+    listPage * listPageSize,
+  );
 
-  const renderListFilter = (kind: "status" | "priority" | "sort") => {
+  const renderListFilter = (kind: "priority" | "sort") => {
     const config = {
-      status: {
-        title: tr("Status"),
-        value: listStatus,
-        icon: <ListFilter size={16} />,
-        options: [
-          { value: "", label: tr("All statuses"), tone: "all" },
-          ...Object.entries(states).map(([value, label]) => ({
-            value, label, tone: value,
-          })),
-        ],
-        select: setListStatus,
-      },
       priority: {
         title: tr("Priority"),
         value: listPriority,
@@ -515,25 +511,22 @@ export default function Maintenance() {
       <Notice message={message} />
       <Notice message={error || failure} error />
 
-      <section className="maintenance-summary" aria-label={tr("Maintenance")}>
-        {[
-          { label: tr("Maintenance"), count: (data || []).length, tone: "total", icon: Wrench },
-          { label: states.open, count: (data || []).filter(m => m.status === "open").length, tone: "open", icon: Clock3 },
-          { label: states.in_progress, count: (data || []).filter(m => m.status === "in_progress").length, tone: "progress", icon: Settings2 },
-          { label: states.completed, count: (data || []).filter(m => m.status === "completed").length, tone: "completed", icon: CheckCircle2 },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <div className={`maintenance-stat maintenance-stat-${item.tone}`} key={item.tone}>
-              <span className="maintenance-stat-icon" aria-hidden="true">
-                <Icon size={20} strokeWidth={2} />
-              </span>
-              <span className="maintenance-stat-label">{item.label}</span>
-              <strong className="maintenance-stat-value">{item.count}</strong>
-            </div>
-          );
-        })}
-      </section>
+      <FilterChipBar
+        label={tr("Maintenance")}
+        value={filter || "all"}
+        options={[
+          { value: "all", label: tr("Maintenance"), count: (data || []).length, icon: Wrench },
+          { value: "open", label: states.open, count: (data || []).filter((m) => m.status === "open").length, icon: Clock3, tone: "occupied" as const },
+          { value: "in_progress", label: states.in_progress, count: (data || []).filter((m) => m.status === "in_progress").length, icon: Settings2, tone: "maintenance" as const },
+          { value: "completed", label: states.completed, count: (data || []).filter((m) => m.status === "completed").length, icon: CheckCircle2, tone: "available" as const },
+        ]}
+        onChange={(value) => {
+          const next = new URLSearchParams(params);
+          if (value === "all" || filter === value) next.delete("status");
+          else next.set("status", value);
+          setParams(next, { replace: true });
+        }}
+      />
 
       {!archivedMode && undo && (
         <button className="btn" disabled={busy} onClick={() => void restore()}>
@@ -563,7 +556,6 @@ export default function Maintenance() {
             </div>
 
             <div className="maintenance-list-filters">
-              {renderListFilter("status")}
               {renderListFilter("priority")}
               {renderListFilter("sort")}
             </div>
@@ -574,7 +566,7 @@ export default function Maintenance() {
                   {tr("No matching maintenance requests. Create a request when needed.")}
                 </div>
               )}
-              {visibleRows.map((m) => (
+              {visiblePageRows.map((m) => (
                 <div
                   key={m.id}
                   className="maintenance-list-item"
@@ -688,6 +680,19 @@ export default function Maintenance() {
                 </div>
               ))}
             </div>
+            {visibleRows.length > 0 && (
+              <Pagination
+                page={listPage}
+                pageSize={listPageSize}
+                total={visibleRows.length}
+                loading={loading}
+                onPageChange={setListPage}
+                onPageSizeChange={(size) => {
+                  setListPageSize(size);
+                  setListPage(1);
+                }}
+              />
+            )}
           </aside>
           )}
 

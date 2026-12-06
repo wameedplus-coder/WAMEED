@@ -1,4 +1,7 @@
 import AddButton from "../components/platform/AddButton";
+import FilterChipBar from "../components/platform/FilterChipBar";
+import Pagination from "../components/platform/Pagination";
+import type { PageSize } from "../components/platform/Pagination";
 import {
   Users as TenantsTitleIcon,
   FileText as ContractsTitleIcon,
@@ -60,6 +63,8 @@ function List({ kind }: { kind: "tenants" | "contracts" }) {
   const property = params.get("property_id") || "";
   const status = params.get("status") || "";
   const [open, setOpen] = useState(false);
+  const [recordsPage, setRecordsPage] = useState(1);
+  const [recordsPageSize, setRecordsPageSize] = useState<PageSize>(20);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [failure, setFailure] = useState("");
@@ -422,6 +427,12 @@ function List({ kind }: { kind: "tenants" | "contracts" }) {
     );
   }
 
+  useEffect(() => setRecordsPage(1), [kind, property, status]);
+  const filteredPage = filtered.slice(
+    (recordsPage - 1) * recordsPageSize,
+    recordsPage * recordsPageSize,
+  );
+
   const fields =
     kind === "tenants"
       ? [
@@ -465,185 +476,43 @@ function List({ kind }: { kind: "tenants" | "contracts" }) {
       <Notice message={message} />
       <Notice message={error || failure} error />
       {kind === "tenants" && tenantCounts && (
-        <section className="flex flex-wrap gap-2">
-          {([
-            {
-              key: "all",
-              label: "All tenants",
-              count: list.length,
-              color: "var(--text-primary)",
-              bg: "rgba(128,148,170,.09)",
-              border: "rgba(128,148,170,.32)",
-              Icon: LayoutGrid,
-            },
-            {
-              key: "active",
-              label: "Active",
-              count: tenantCounts.active,
-              color: "#1B5795",
-              bg: "rgba(27,87,149,.09)",
-              border: "rgba(27,87,149,.25)",
-              Icon: CheckCircle2,
-            },
-            {
-              key: "expiring",
-              label: "Expiring soon",
-              count: tenantCounts.expiring,
-              color: "#B7791F",
-              bg: "rgba(217,145,35,.10)",
-              border: "rgba(217,145,35,.30)",
-              Icon: AlertTriangle,
-            },
-            {
-              key: "upcoming",
-              label: "Upcoming",
-              count: tenantCounts.upcoming,
-              color: "#1685A2",
-              bg: "rgba(22,133,162,.09)",
-              border: "rgba(22,133,162,.25)",
-              Icon: Clock3,
-            },
-            {
-              key: "without_contract",
-              label: "Without contract",
-              count: tenantCounts.without_contract,
-              color: "#64748B",
-              bg: "rgba(100,116,139,.09)",
-              border: "rgba(100,116,139,.25)",
-              Icon: FileText,
-            },
-            {
-              key: "former",
-              label: "Former tenant",
-              count: tenantCounts.former,
-              color: "#64748B",
-              bg: "rgba(100,116,139,.07)",
-              border: "rgba(100,116,139,.20)",
-              Icon: CalendarX2,
-            },
-          ] as const).map(({ key, label, count, color, bg, border, Icon }) => {
-            const selected = key === "all" ? !status : status === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold text-start transition cursor-pointer"
-                aria-pressed={selected}
-                onClick={() => {
-                  const next = new URLSearchParams(params);
-                  if (key === "all" || status === key) next.delete("status");
-                  else next.set("status", key);
-                  setParams(next, { replace: true });
-                }}
-                style={{
-                  color,
-                  backgroundColor: selected && key === "all" ? "rgba(128,148,170,.20)" : bg,
-                  borderColor: selected ? color : border,
-                  boxShadow: selected ? `inset 0 0 0 1px ${color}` : "none",
-                }}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{tr(label)}</span>
-                <span
-                  className="min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-black tabular-nums"
-                  style={{
-                    backgroundColor: selected
-                      ? "rgba(255,255,255,.62)"
-                      : "rgba(128,148,170,.13)",
-                  }}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </section>
+        <FilterChipBar
+          label={tr("Tenants")}
+          value={status || "all"}
+          options={[
+            { value: "all", label: tr("All tenants"), count: list.length, icon: LayoutGrid },
+            { value: "active", label: tr("Active"), count: tenantCounts.active, icon: CheckCircle2, tone: "available" as const },
+            { value: "expiring", label: tr("Expiring soon"), count: tenantCounts.expiring, icon: AlertTriangle, tone: "maintenance" as const },
+            { value: "upcoming", label: tr("Upcoming"), count: tenantCounts.upcoming, icon: Clock3, tone: "neutral" as const },
+            { value: "without_contract", label: tr("Without contract"), count: tenantCounts.without_contract, icon: FileText, tone: "occupied" as const },
+            { value: "former", label: tr("Former tenant"), count: tenantCounts.former, icon: CalendarX2, tone: "neutral" as const },
+          ]}
+          onChange={(value) => {
+            const next = new URLSearchParams(params);
+            if (value === "all" || status === value) next.delete("status");
+            else next.set("status", value);
+            setParams(next, { replace: true });
+          }}
+        />
       )}
       {kind === "contracts" && contractCounts && (
-        <section className="contracts-status-filters flex flex-wrap gap-2">
-          {([
-            {
-              key: "all",
-              label: "All contracts",
-              count: list.length,
-              color: "var(--text-primary)",
-              bg: "rgba(128,148,170,.09)",
-              border: "rgba(128,148,170,.32)",
-              Icon: LayoutGrid,
-            },
-            {
-              key: "active",
-              label: "Active",
-              count: contractCounts.active,
-              color: "#1B5795",
-              bg: "rgba(27,87,149,.09)",
-              border: "rgba(27,87,149,.25)",
-              Icon: CheckCircle2,
-            },
-            {
-              key: "upcoming",
-              label: "Upcoming",
-              count: contractCounts.upcoming,
-              color: "#1685A2",
-              bg: "rgba(22,133,162,.09)",
-              border: "rgba(22,133,162,.25)",
-              Icon: Clock3,
-            },
-            {
-              key: "expiring",
-              label: "Expiring soon",
-              count: contractCounts.expiring,
-              color: "#B7791F",
-              bg: "rgba(217,145,35,.10)",
-              border: "rgba(217,145,35,.30)",
-              Icon: AlertTriangle,
-            },
-            {
-              key: "expired",
-              label: "Expired",
-              count: contractCounts.expired,
-              color: "#64748B",
-              bg: "rgba(100,116,139,.09)",
-              border: "rgba(100,116,139,.25)",
-              Icon: CalendarX2,
-            },
-          ] as const).map(({ key, label, count, color, bg, border, Icon }) => {
-            const selected = key === "all" ? !status : status === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold text-start transition cursor-pointer"
-                aria-pressed={selected}
-                onClick={() => {
-                  const next = new URLSearchParams(params);
-                  if (key === "all" || status === key) next.delete("status");
-                  else next.set("status", key);
-                  setParams(next, { replace: true });
-                }}
-                style={{
-                  color,
-                  backgroundColor: selected && key === "all" ? "rgba(128,148,170,.20)" : bg,
-                  borderColor: selected ? color : border,
-                  boxShadow: selected ? `inset 0 0 0 1px ${color}` : "none",
-                }}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{tr(label)}</span>
-                <span
-                  className="min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-black tabular-nums"
-                  style={{
-                    backgroundColor: selected
-                      ? "rgba(255,255,255,.62)"
-                      : "rgba(128,148,170,.13)",
-                  }}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </section>
+        <FilterChipBar
+          label={tr("Contracts")}
+          value={status || "all"}
+          options={[
+            { value: "all", label: tr("All contracts"), count: list.length, icon: LayoutGrid },
+            { value: "active", label: tr("Active"), count: contractCounts.active, icon: CheckCircle2, tone: "available" as const },
+            { value: "upcoming", label: tr("Upcoming"), count: contractCounts.upcoming, icon: Clock3, tone: "neutral" as const },
+            { value: "expiring", label: tr("Expiring soon"), count: contractCounts.expiring, icon: AlertTriangle, tone: "maintenance" as const },
+            { value: "expired", label: tr("Expired"), count: contractCounts.expired, icon: CalendarX2, tone: "occupied" as const },
+          ]}
+          onChange={(value) => {
+            const next = new URLSearchParams(params);
+            if (value === "all" || status === value) next.delete("status");
+            else next.set("status", value);
+            setParams(next, { replace: true });
+          }}
+        />
       )}
 
       {loading || permissionsLoading ? (
@@ -662,7 +531,7 @@ function List({ kind }: { kind: "tenants" | "contracts" }) {
         </Empty>
       ) : (
         <div className={kind === "contracts" ? "contracts-record-list space-y-3" : "space-y-3"}>
-          {filtered.map((r: any) => (
+          {filteredPage.map((r: any) => (
             <div
               key={r.id}
               className={`panel quiet-record flex flex-col gap-3 p-4 sm:flex-row sm:items-center ${kind === "contracts" ? "contract-record" : ""}`}
@@ -903,6 +772,19 @@ function List({ kind }: { kind: "tenants" | "contracts" }) {
             </div>
           ))}
         </div>
+      )}
+      {!loading && filtered.length > 0 && (
+        <Pagination
+          page={recordsPage}
+          pageSize={recordsPageSize}
+          total={filtered.length}
+          loading={loading}
+          onPageChange={setRecordsPage}
+          onPageSizeChange={(size) => {
+            setRecordsPageSize(size);
+            setRecordsPage(1);
+          }}
+        />
       )}
       {open && (
         <Modal

@@ -45,9 +45,7 @@ export function App() {
       <ThemeProvider>
         <AuthProvider>
           <PermissionsProvider>
-            <Router
-              future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-            >
+            <Router>
               <Suspense fallback={<Loading />}>
                 <Routes>
                     <Route

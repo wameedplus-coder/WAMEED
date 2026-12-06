@@ -376,27 +376,28 @@ export default function GlobalSearch() {
           className="field pe-20 ps-10"
         />
 
-        <button
-          type="button"
-          aria-label={tr("Filters")}
-          aria-expanded={filterOpen}
-          title={tr("Filters")}
-          onClick={() => {
-            setFilterOpen((value) => !value);
-          }}
-          className={`absolute end-10 top-1 flex h-9 w-9 items-center justify-center rounded-lg ${
-            filterOpen || activeFilterCount
-              ? "text-[var(--brand-link)] bg-[var(--brand-soft)]"
-              : "muted hover:bg-[var(--brand-soft)]"
-          }`}
-        >
-          <SlidersHorizontal size={17} />
-          {activeFilterCount > 0 && (
-            <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand-primary)] px-1 text-[10px] font-bold text-white">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
+        {hasFilters && (
+          <button
+              type="button"
+              aria-label={tr("Filters")}
+            aria-expanded={filterOpen}
+            title={tr("Filters")}
+            onClick={() => {
+              setFilterOpen((value) => !value);
+            }}
+            className={`absolute end-10 top-1 flex h-9 w-9 items-center justify-center rounded-lg ${
+              filterOpen || activeFilterCount
+                ? "text-[var(--brand-link)] bg-[var(--brand-soft)]"
+                : "muted hover:bg-[var(--brand-soft)]"
+            }`}
+          >
+            <SlidersHorizontal size={17} />
+            {activeFilterCount > 0 && (
+              <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand-primary)] px-1 text-[10px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>        )}
 
         {query && (
           <button

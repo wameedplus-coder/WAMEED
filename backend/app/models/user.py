@@ -38,6 +38,7 @@ class UserSession(Base):
     )
 
     session_token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    device_id_hash = Column(String(64), nullable=True, index=True)
     device_name = Column(String(150), nullable=True)
     browser = Column(String(100), nullable=True)
     ip_address = Column(String(45), nullable=True)
@@ -46,6 +47,27 @@ class UserSession(Base):
     last_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
     revoked_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class LoginDeviceChallenge(Base):
+    __tablename__ = "login_device_challenges"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    challenge_hash = Column(String(64), unique=True, nullable=False, index=True)
+    device_id_hash = Column(String(64), nullable=False)
+    device_name = Column(String(150), nullable=True)
+    browser = Column(String(100), nullable=True)
+    ip_address = Column(String(45), nullable=True)
+    remember_me = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    used_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class CustomerAccount(Base):

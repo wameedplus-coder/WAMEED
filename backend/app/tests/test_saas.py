@@ -1,4 +1,5 @@
 import hashlib
+import uuid
 from app.models.user import User, AuditLog, PasswordReset
 from app.models.real_estate import Property
 from app.schemas.user import UserCreate
@@ -8,7 +9,8 @@ def make(db,name,role='admin'):
     result=AuthService(db).register_user(UserCreate(email=f'{name}@example.com',username=name,password=PASSWORD))
     user=db.get(User,result.id);user.role=role;user.is_superuser=role=='super_admin';db.commit();return user
 def headers(client,name):
-    r=client.post('/api/auth/login',json={'email':name,'password':PASSWORD});assert r.status_code==200,r.text
+    device_id=str(uuid.uuid5(uuid.NAMESPACE_URL,f'wameed-test-device:{name}'))
+    r=client.post('/api/auth/login',json={'email':name,'password':PASSWORD},headers={'X-Device-ID':device_id});assert r.status_code==200,r.text
     return {'Authorization':f'Bearer {r.json()["access_token"]}'}
 def test_tenant_isolation(client,db):
     a=make(db,'alice');make(db,'bobby')
