@@ -24,6 +24,6 @@ services:
       - key: FRONTEND_URL
         sync: false
       - key: CORS_ORIGINS
-        value: '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:3000","http://127.0.0.1:3000","capacitor://localhost","https://localhost"]'
+        value: '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:3000","http://127.0.0.1:3000","capacitor://localhost","https://localhost","https://wameed-l43s.netlify.app"]'
       - key: OPENAI_API_KEY
         value: ""
